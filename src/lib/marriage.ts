@@ -712,3 +712,66 @@ export const SLOTS_EMPTY =
   "Nothing left in the next few days that works. Text me and we'll find a time.";
 
 export const SLOTS_CONFIRM = "Text me to confirm";
+
+/* ---------------------------------------------- the message she sends */
+
+/**
+ * Timezones offered in the picker.
+ *
+ * A curated list, not all four hundred IANA zones: a native <select> with
+ * four hundred options is unusable on a phone, and these cover where a
+ * Gujarati family is realistically reading from. Her detected zone is added
+ * to the top automatically when it is not already here, so nobody is ever
+ * forced to pick a wrong one.
+ */
+export const TIME_ZONES: { id: string; label: string }[] = [
+  { id: "America/Los_Angeles", label: "Pacific — Los Angeles, Seattle" },
+  { id: "America/Phoenix", label: "Arizona — Phoenix" },
+  { id: "America/Denver", label: "Mountain — Denver, Salt Lake City" },
+  { id: "America/Chicago", label: "Central — Chicago, Dallas, Houston" },
+  { id: "America/New_York", label: "Eastern — New York, Atlanta, Toronto" },
+  { id: "America/Vancouver", label: "Canada — Vancouver" },
+  { id: "Europe/London", label: "United Kingdom — London" },
+  { id: "Europe/Dublin", label: "Ireland — Dublin" },
+  { id: "Europe/Paris", label: "Europe — Paris, Berlin, Amsterdam" },
+  { id: "Asia/Dubai", label: "UAE — Dubai, Abu Dhabi" },
+  { id: "Asia/Kolkata", label: "India — Mumbai, Ahmedabad, Delhi" },
+  { id: "Asia/Singapore", label: "Singapore" },
+  { id: "Asia/Hong_Kong", label: "Hong Kong" },
+  { id: "Australia/Perth", label: "Australia — Perth" },
+  { id: "Australia/Sydney", label: "Australia — Sydney, Melbourne" },
+  { id: "Pacific/Auckland", label: "New Zealand — Auckland" },
+  { id: "Africa/Nairobi", label: "Kenya — Nairobi" },
+  { id: "Africa/Johannesburg", label: "South Africa — Johannesburg" },
+];
+
+export const TZ_LABEL = "Your timezone";
+
+/**
+ * The fields she fills in before sending. Only the name is asked for
+ * firmly; everything else is optional, because every extra required box on
+ * a form is a reason to close the tab. "Introduced by" earns its place on
+ * this particular page — most of these calls start with somebody's aunt.
+ */
+export const TEMPLATE_FIELDS = {
+  nameLabel: "Your name",
+  namePlaceholder: "Priya",
+  cityLabel: "Where you're based",
+  cityPlaceholder: "Dallas, TX",
+  introLabel: "Who introduced us",
+  introPlaceholder: "Your mum's friend, a cousin, nobody at all",
+  noteLabel: "Anything you'd like me to know",
+  notePlaceholder: "Optional — one line is plenty",
+} as const;
+
+export const TEMPLATE_HEADING = "Now let's write it for you.";
+
+export const TEMPLATE_PREVIEW_LABEL = "This is exactly what gets sent";
+
+export const TEMPLATE_SEND = "Open my messages";
+export const TEMPLATE_COPY = "Copy the message";
+export const TEMPLATE_COPIED = "Copied";
+export const TEMPLATE_EMAIL = "Email it instead";
+
+export const TEMPLATE_PRIVACY =
+  "Nothing here is stored or sent anywhere by this page — it only fills in your own messaging app, and you decide whether to hit send.";

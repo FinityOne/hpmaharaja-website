@@ -3173,3 +3173,147 @@
     min-width: 16rem;
   }
 }
+
+/* ============================================================================
+   THE MESSAGE TEMPLATE
+   ----------------------------------------------------------------------------
+   Four boxes and a preview, shown once she has picked a time. The inputs are
+   16px on purpose: anything smaller and iOS zooms the page when the keyboard
+   opens, which on a form this short is thoroughly disorienting.
+   ========================================================================== */
+
+@layer components {
+  .mp-field {
+    display: block;
+  }
+
+  .mp-field-label {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-family: var(--font-plex-mono), monospace;
+    font-size: 0.54rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--mp-ink-3);
+  }
+
+  .mp-field-input {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 0.7rem 0.85rem;
+    /* 16px: below this, iOS zooms on focus. */
+    font-size: 16px;
+    font-family: inherit;
+    color: var(--mp-ink);
+    background: #fff;
+    border: 1px solid var(--mp-line);
+    border-radius: 11px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .mp-field-zone {
+    margin-top: 1.25rem;
+  }
+
+  /* The select needs a chevron back, having had its native one removed. */
+  select.mp-field-input {
+    padding-right: 2.2rem;
+    background-image: linear-gradient(45deg, transparent 50%, var(--mp-ink-3) 50%),
+      linear-gradient(135deg, var(--mp-ink-3) 50%, transparent 50%);
+    background-position: calc(100% - 1.1rem) 1.35rem, calc(100% - 0.8rem) 1.35rem;
+    background-size: 6px 6px, 6px 6px;
+    background-repeat: no-repeat;
+  }
+
+  .mp-template {
+    margin-top: 1.4rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--mp-line);
+  }
+
+  .mp-template-heading {
+    font-family: var(--mp-serif);
+    font-size: 1.3rem;
+    line-height: 1.25;
+  }
+
+  .mp-template-fields {
+    display: grid;
+    gap: 0.85rem;
+    margin-top: 1rem;
+  }
+
+  .mp-preview-label {
+    margin-top: 1.3rem;
+  }
+
+  /* The exact text, legible and selectable — she is about to send it to
+     someone she has never met. */
+  .mp-preview {
+    padding: 0.95rem 1.05rem;
+    background: var(--mp-blush);
+    border-radius: 14px 14px 14px 4px;
+    font-size: 0.93rem;
+    line-height: 1.55;
+    color: var(--mp-ink);
+    white-space: pre-wrap;
+    user-select: text;
+  }
+
+  .mp-template-actions {
+    display: grid;
+    gap: 0.55rem;
+    margin-top: 1.1rem;
+  }
+
+  .mp-template-alt {
+    margin-top: 0.9rem;
+    font-size: 0.86rem;
+    color: var(--mp-ink-3);
+  }
+
+  .mp-template-privacy {
+    margin-top: 0.9rem;
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: var(--mp-ink-3);
+  }
+}
+
+.mp-field-input:focus-visible {
+  outline: none;
+  border-color: var(--mp-rose);
+  box-shadow: 0 0 0 3px rgba(180, 99, 108, 0.16);
+}
+
+.mp-template-alt a {
+  color: var(--mp-rose-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (min-width: 640px) {
+  .mp-template-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mp-template-actions {
+    grid-auto-flow: column;
+    justify-content: start;
+  }
+  .mp-template-actions .mp-slots-send {
+    min-width: 14rem;
+  }
+}
+
+/* A slot that is reasonable in Phoenix but the middle of the night where
+   she is. Still selectable — she may be travelling, or simply awake — but
+   dimmed, so a column of 1am options does not read as a bug. */
+.mp-slot.is-late {
+  opacity: 0.45;
+}
+.mp-slot.is-late.is-on {
+  opacity: 1;
+}
