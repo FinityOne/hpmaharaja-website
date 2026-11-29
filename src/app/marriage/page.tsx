@@ -12,6 +12,7 @@ import MatchMeter from "@/components/marriage/MatchMeter";
 import PhotoReel from "@/components/marriage/PhotoReel";
 import ScrollProgress from "@/components/marriage/ScrollProgress";
 import SectionDrift from "@/components/marriage/SectionDrift";
+import SlotPicker from "@/components/marriage/SlotPicker";
 import SectionMotif from "@/components/marriage/SectionMotif";
 import StickyCta from "@/components/marriage/StickyCta";
 import WelcomeGate from "@/components/marriage/WelcomeGate";
@@ -451,6 +452,10 @@ export default function MarriagePage() {
                 Send a text
               </a>
             </div>
+
+            {/* Appears once the browser has read the clock. The two buttons
+                above stay the fallback for anyone without JavaScript. */}
+            <SlotPicker />
 
             <ul className="mp-cta-list">
               <li>
