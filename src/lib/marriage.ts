@@ -668,3 +668,47 @@ export const GATE_GREETING = "Jai Shree Krishna,";
 
 /** Shown when the link carries no name at all. */
 export const GATE_FALLBACK_GREETING = "Jai Shree Krishna.";
+
+/* --------------------------------------------------------- the time slots */
+
+/**
+ * Heran's timezone. Arizona does not observe daylight saving, so Phoenix is
+ * UTC-7 all year — which is why the picker can anchor a wall-clock hour to an
+ * absolute instant with plain arithmetic instead of a timezone library.
+ */
+export const HOST_TIME_ZONE = "America/Phoenix";
+export const HOST_UTC_OFFSET_HOURS = -7;
+export const HOST_TZ_LABEL = "Phoenix time";
+
+/** Minutes per slot. */
+export const SLOT_MINUTES = 30;
+
+/** How many days to offer, today included. */
+export const SLOT_DAYS = 3;
+
+/**
+ * Never offer a slot starting sooner than this. Someone reading at 6:58pm
+ * should not be invited to propose 7:00pm.
+ */
+export const SLOT_LEAD_HOURS = 3;
+
+/**
+ * The hours worth offering, as wall-clock times in Phoenix. Two windows
+ * rather than one long stretch: the middle of a working day is not a
+ * reasonable hour to take this particular call, and neither is 11pm.
+ */
+export const SLOT_WINDOWS: { from: string; to: string }[] = [
+  { from: "12:00", to: "13:30" },
+  { from: "17:00", to: "20:30" },
+];
+
+export const SLOTS_HEADING = "Or just pick a time.";
+
+export const SLOTS_INTRO =
+  "Thirty minutes, a real conversation, no pressure. Pick whatever suits you and it will write the message for you — all you do is hit send.";
+
+/** Shown when every slot in the window has already passed. */
+export const SLOTS_EMPTY =
+  "Nothing left in the next few days that works. Text me and we'll find a time.";
+
+export const SLOTS_CONFIRM = "Text me to confirm";

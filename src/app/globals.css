@@ -3015,3 +3015,161 @@
   text-transform: uppercase;
   color: var(--mp-rose);
 }
+
+/* ============================================================================
+   THE TIME SLOTS
+   ----------------------------------------------------------------------------
+   Thirty-minute slots across the next few days, inside the closing card.
+   Nothing is booked — picking one writes the text for her — so the controls
+   are deliberately quieter than the Call button they sit under, and the
+   confirm only appears once there is something to confirm.
+   ========================================================================== */
+
+@layer components {
+  .mp-slots {
+    margin-top: 1.75rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--mp-line);
+  }
+
+  .mp-slots-heading {
+    font-family: var(--mp-serif);
+    font-size: 1.45rem;
+    line-height: 1.2;
+  }
+
+  .mp-slots-intro {
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--mp-ink-2);
+  }
+
+  .mp-slots-empty {
+    margin-top: 0.6rem;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: var(--mp-ink-2);
+  }
+
+  /* ---- the three days ---- */
+
+  .mp-slots-days {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+  }
+
+  .mp-slots-day {
+    min-height: 56px;
+    padding: 0.55rem 0.4rem;
+    border: 1px solid var(--mp-line);
+    border-radius: 12px;
+    background: #fff;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .mp-slots-day-label {
+    display: block;
+    font-family: var(--mp-serif);
+    font-size: 1.05rem;
+    line-height: 1.1;
+  }
+
+  .mp-slots-day-sub {
+    display: block;
+    margin-top: 0.15rem;
+    font-family: var(--font-plex-mono), monospace;
+    font-size: 0.54rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--mp-ink-3);
+  }
+
+  /* ---- the times ---- */
+
+  .mp-slots-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+    margin-top: 0.8rem;
+  }
+
+  .mp-slot {
+    min-height: 46px;
+    padding: 0.5rem 0.3rem;
+    border: 1px solid var(--mp-line);
+    border-radius: 10px;
+    background: var(--mp-cream);
+    font-size: 0.87rem;
+    font-variant-numeric: tabular-nums;
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .mp-slots-zone {
+    margin-top: 0.75rem;
+    font-family: var(--font-plex-mono), monospace;
+    font-size: 0.54rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--mp-ink-3);
+  }
+
+  /* ---- the confirmation ---- */
+
+  .mp-slots-confirm {
+    margin-top: 1.1rem;
+    /* Reserved, so choosing a time does not shunt the page under her thumb. */
+    min-height: 92px;
+  }
+
+  .mp-slots-chosen {
+    font-family: var(--mp-serif);
+    font-size: 1.15rem;
+    line-height: 1.3;
+  }
+
+  .mp-slots-chosen-host {
+    color: var(--mp-ink-3);
+  }
+
+  .mp-slots-hint {
+    font-size: 0.86rem;
+    line-height: 1.5;
+    color: var(--mp-ink-3);
+  }
+
+  .mp-slots-send {
+    width: 100%;
+    margin-top: 0.7rem;
+  }
+}
+
+.mp-slots-day.is-on {
+  border-color: var(--mp-rose);
+  background: var(--mp-blush);
+}
+
+.mp-slot.is-on {
+  border-color: var(--mp-rose-deep);
+  background: var(--mp-rose-deep);
+  color: #fff;
+}
+
+@media (hover: hover) {
+  .mp-slots-day:hover,
+  .mp-slot:hover {
+    border-color: var(--mp-rose);
+  }
+}
+
+@media (min-width: 640px) {
+  .mp-slots-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .mp-slots-send {
+    width: auto;
+    min-width: 16rem;
+  }
+}
