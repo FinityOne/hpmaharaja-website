@@ -1,159 +1,70 @@
 import Link from "next/link";
 
-import {
-  HERO_FACTS,
-  HERO_TICKER,
-  buildHeroBootLines,
-  buildHeroFacets,
-  nextTourStop,
-} from "@/lib/hero";
+import { buildHeroFacts } from "@/lib/hero";
 import { OG_IMAGE, OG_IMAGE_ALT } from "@/lib/seo";
-import { buildTourDates, buildTourMeta } from "@/lib/tour";
 
-import HeroBoot from "./HeroBoot";
 import HeroField from "./HeroField";
-import HeroLive from "./HeroLive";
-import HeroRotator from "./HeroRotator";
 
 /**
  * The home page hero.
  *
- * Structure, top to bottom:
- *  - a "stage" holding the type, with the ambient canvas field behind it. The
- *    canvas is scoped to this wrapper rather than the whole section: as the
- *    only positioned element it would otherwise paint its hairlines over the
- *    portrait and the fact strip below;
- *  - the name and thesis, revealed in sequence once the boot bar fills;
- *  - the boot sequence itself, counting real load progress to 100% while
- *    printing facts about the site;
- *  - a rotating identity panel — founder / operator / creator / writer — each
- *    with its evidence and its link;
- *  - a live row: Phoenix time and a running countdown to the next tour date;
- *  - a CSS marquee, the portrait band, then the static fact strip.
+ * It used to hold seven things at once: a name, an alias, a thesis, a blurb,
+ * three buttons, a boot sequence counting to 100%, a five-way rotating
+ * identity panel with a link in each, a live clock and tour countdown, and a
+ * marquee of eight slogans. Impressive to build, and it answered the one
+ * question a first-time visitor actually has — what is this? — last, if at
+ * all. Eleven links competing inside one screen is the same as none.
  *
- * All of it is server-rendered markup. The client components animate between
- * states that already exist in the HTML, so search engines and agents reading
- * the raw page get every word, and a reader whose JS never arrives gets a
- * static but complete hero (see the `html.js` guards in globals.css).
+ * So: one headline that says what he does, one sentence of evidence, one
+ * button. The portrait stays because it is the page's largest contentful
+ * paint and the only thing here that is not words, and the fact strip stays
+ * because it is scannable information rather than another thing to click.
+ *
+ * The headline carries the name itself rather than leaving it to an eyebrow.
+ * Name queries are what this site has to answer — see the JSON-LD in the
+ * layout — so "Heran Patel" belongs in the h1, and the rest of the sentence
+ * is what makes the h1 worth reading.
+ *
+ * Still entirely server-rendered. `HeroField` is the one client piece, and
+ * it only paints ambient texture behind the type.
  */
 export default function Hero() {
-  const tourDates = buildTourDates();
-  const tourMeta = buildTourMeta(tourDates);
-  const next = nextTourStop(tourDates);
-  const bootLines = buildHeroBootLines(tourDates, tourMeta);
-  const facets = buildHeroFacets(tourMeta);
+  const facts = buildHeroFacts();
 
   return (
-    <section
-      id="hero"
-      /* `data-boot` drives the staged reveal. CSS only acts on it under
-         `html.js`, so without JS the hero renders plainly and in full. */
-      data-boot="booting"
-      className="hero"
-    >
+    <section id="hero" className="hero">
       <div className="hero-stage">
         <HeroField />
 
         <div className="hero-stage-inner max-w-7xl mx-auto px-6 lg:px-10">
-          <div className="grid lg:grid-cols-12 gap-y-10 lg:gap-x-10">
-            {/* ---- Name, thesis, primary actions ---- */}
-            <div className="lg:col-span-7">
-              {/* No leading number: the page below is no longer a numbered
-                  run of sections, so "01 —" had nothing to belong to. */}
-              <p className="label hero-seq" style={{ "--seq": 0 } as React.CSSProperties}>
-                Founder · Operator · Consultant
-              </p>
+          <div className="hero-lede">
+            <p className="label">Heran Patel · aka HP Maharaja · Phoenix, Arizona</p>
 
-              <h1
-                className="hero-name display text-ink hero-seq"
-                style={{ "--seq": 1 } as React.CSSProperties}
-              >
-                Heran Patel
-              </h1>
+            <h1 className="hero-name display text-ink">
+              Heran Patel builds software, real estate, and live Garba at
+              national scale.
+            </h1>
 
-              <p
-                className="hero-alias font-mono hero-seq"
-                style={{ "--seq": 2 } as React.CSSProperties}
-              >
-                aka HP Maharaja
-              </p>
+            <p className="hero-blurb text-ink_2">
+              Four ventures out of Phoenix, a Raas Garba tour that has brought more
+              than fifty thousand people onto the floor, and thirteen years of
+              writing about what chasing all of it costs.
+            </p>
 
-              <p
-                className="hero-thesis text-ink_2 hero-seq"
-                style={{ "--seq": 3 } as React.CSSProperties}
-              >
-                Pursuing balance in chaos.
-              </p>
-
-              <p
-                className="hero-blurb text-ink_2 hero-seq"
-                style={{ "--seq": 4 } as React.CSSProperties}
-              >
-                I build software, hold real estate, and put Gujarati Raas Garba on
-                stages across America. Four ventures, one national garba tour, and
-                thirteen years of writing about what it costs.
-              </p>
-
-              <div className="hero-actions hero-seq" style={{ "--seq": 5 } as React.CSSProperties}>
-                <Link href="/achievements" className="btn btn-solid group">
-                  See what I&rsquo;ve built
-                  <span className="arrow" aria-hidden="true">
-                    →
-                  </span>
-                </Link>
-                <Link href="/ventures" className="btn btn-ghost">
-                  The ventures
-                </Link>
-                <Link href="/about" className="btn btn-ghost">
-                  Who I am
-                </Link>
-              </div>
+            {/* One destination. The navigation handles everywhere else. */}
+            <div className="hero-actions">
+              <Link href="/ventures" className="btn btn-solid group">
+                See what I&rsquo;ve built
+                <span className="arrow" aria-hidden="true">
+                  →
+                </span>
+              </Link>
             </div>
-
-            {/* ---- Boot sequence, then the rotating identity panel ---- */}
-            <div className="lg:col-span-5">
-              <div className="hero-panel">
-                <HeroBoot targetId="hero" imageSelector="#hero-portrait" lines={bootLines} />
-                <HeroRotator facets={facets} />
-              </div>
-            </div>
-          </div>
-
-          {/* ---- Live row ---- */}
-          <div className="hero-seq" style={{ "--seq": 6 } as React.CSSProperties}>
-            <HeroLive
-              nextDate={next?.starts ?? null}
-              nextLabel={next?.dateLabel ?? null}
-              nextCity={next?.city ?? null}
-              remaining={tourMeta.remaining}
-            />
           </div>
         </div>
       </div>
 
-      {/* ---- Marquee ---- */}
-      <div className="hero-ticker hero-seq" style={{ "--seq": 7 } as React.CSSProperties}>
-        <div className="hero-ticker-track">
-          <ul className="hero-ticker-group">
-            {HERO_TICKER.map((phrase) => (
-              <li key={phrase} className="hero-ticker-item label">
-                {phrase}
-              </li>
-            ))}
-          </ul>
-          {/* Duplicated for the seamless loop, and hidden from assistive tech
-              so the phrases are not announced twice. */}
-          <ul className="hero-ticker-group" aria-hidden="true">
-            {HERO_TICKER.map((phrase) => (
-              <li key={`${phrase}-dup`} className="hero-ticker-item label">
-                {phrase}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
-      {/* ---- Full-bleed portrait. Also the boot bar's load signal. ---- */}
+      {/* ---- Full-bleed portrait ---- */}
       <div className="hero-portrait-band">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -162,18 +73,17 @@ export default function Hero() {
           alt={OG_IMAGE_ALT}
           width={2400}
           height={1350}
-          /* High priority: this is the largest contentful paint, and the boot
-             counter is waiting on its decode. */
+          /* High priority: this is the largest contentful paint. */
           fetchPriority="high"
           decoding="async"
           className="hero-portrait"
         />
       </div>
 
-      {/* ---- Static fact strip ---- */}
+      {/* ---- Static fact strip. Information, not navigation. ---- */}
       <div className="max-w-7xl mx-auto px-6 lg:px-10">
-        <dl className="grid grid-cols-2 lg:grid-cols-4 border-b border-line">
-          {HERO_FACTS.map((fact) => (
+        <dl className="grid grid-cols-3 border-b border-line">
+          {facts.map((fact) => (
             <div key={fact.label} className="hero-fact border-t border-line py-7">
               <dt className="label mb-2">{fact.label}</dt>
               <dd className="text-xl sm:text-2xl font-semibold tracking-tight">{fact.value}</dd>
