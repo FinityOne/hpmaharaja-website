@@ -2837,3 +2837,814 @@
 .mp-slot.is-late.is-on {
   opacity: 1;
 }
+
+/* ===========================================================================
+   /receipts — the unlisted receipt builder.
+   ---------------------------------------------------------------------------
+   Two panes: the form (`.rc-form`) and the sheet it produces (`.rc-paper`).
+   The sheet deliberately uses the site's own palette and mono micro-caps
+   rather than generic invoice styling — ink on white, hairlines, no colour.
+
+   Everything lives inside `@layer components` so Tailwind utilities still beat
+   it, per the note at the top of this file. The print rules are the one
+   exception: they sit below the layer, where they belong with the other
+   stateful and compound selectors.
+   =========================================================================== */
+
+@layer components {
+  .rc-page {
+    --rc-line: rgba(11, 11, 12, 0.14);
+    --rc-line-soft: rgba(11, 11, 12, 0.08);
+    max-width: 100rem;
+    margin: 0 auto;
+    padding: 2.5rem 1.25rem 5rem;
+  }
+
+  .rc-page-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-bottom: 1.75rem;
+    border-bottom: 1px solid var(--rc-line);
+  }
+
+  .rc-title {
+    font-size: clamp(2.1rem, 6vw, 3rem);
+    margin-top: 0.6rem;
+  }
+
+  .rc-lede {
+    margin-top: 0.9rem;
+    max-width: 44rem;
+    font-size: 0.95rem;
+    line-height: 1.65;
+    color: #3a3a3c;
+  }
+
+  /* The one personal mark on the page — the same ink square as the footer
+     wordmark, so an unlisted tool still reads as part of this site. */
+  .rc-mark {
+    flex: none;
+    height: 2.75rem;
+    width: 2.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0b0b0c;
+    color: #f5f4f1;
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+  }
+
+  .rc-layout {
+    display: grid;
+    gap: 2.5rem;
+    margin-top: 2.25rem;
+    align-items: start;
+  }
+
+  /* ------------------------------------------------------------- the form */
+
+  .rc-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .rc-ghost,
+  .rc-add,
+  .rc-print {
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    min-height: 40px;
+    padding: 0.6rem 1.1rem;
+    border: 1px solid rgba(11, 11, 12, 0.26);
+    color: #0b0b0c;
+    background: transparent;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .rc-ghost:hover,
+  .rc-add:hover {
+    background: #0b0b0c;
+    border-color: #0b0b0c;
+    color: #f5f4f1;
+  }
+
+  .rc-print {
+    background: #0b0b0c;
+    border-color: #0b0b0c;
+    color: #f5f4f1;
+  }
+
+  .rc-print:hover {
+    background: #2a2a2d;
+    border-color: #2a2a2d;
+  }
+
+  .rc-set {
+    border: 0;
+    padding: 0;
+    margin: 0 0 2rem;
+  }
+
+  .rc-set-title {
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    font-size: 0.64rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #6e6e73;
+    padding: 0 0 0.75rem;
+  }
+
+  .rc-grid {
+    display: grid;
+    gap: 1.1rem;
+  }
+
+  .rc-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  .rc-label {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #0b0b0c;
+  }
+
+  .rc-hint {
+    font-size: 0.72rem;
+    line-height: 1.5;
+    color: #6e6e73;
+  }
+
+  .rc-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.6rem 0.75rem;
+    background: #ffffff;
+    border: 1px solid var(--rc-line);
+    font-size: 0.9rem;
+    color: #0b0b0c;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  textarea.rc-input {
+    min-height: 5.5rem;
+    line-height: 1.55;
+    resize: vertical;
+  }
+
+  .rc-input::placeholder {
+    color: #a1a1a6;
+  }
+
+  .rc-input-num {
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    text-align: right;
+  }
+
+  /* --------------------------------------------------------- line items */
+
+  .rc-items {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .rc-items-head,
+  .rc-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 9.5rem 7rem 2rem;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .rc-items-head {
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #6e6e73;
+  }
+
+  .rc-item-drop {
+    height: 2rem;
+    width: 2rem;
+    line-height: 1;
+    font-size: 1.1rem;
+    color: #6e6e73;
+    border: 1px solid transparent;
+    transition: color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .rc-item-drop:hover {
+    color: #0b0b0c;
+    border-color: var(--rc-line);
+  }
+
+  .rc-add {
+    justify-self: start;
+    margin-top: 0.2rem;
+  }
+
+  .rc-privacy {
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: #6e6e73;
+    border-top: 1px solid var(--rc-line-soft);
+    padding-top: 1rem;
+  }
+
+  /* ---------------------------------------------------------- the preview */
+
+  .rc-preview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.9rem;
+  }
+
+  /* --------------------------------------------------------- the receipt */
+
+  .rc-paper {
+    background: #ffffff;
+    border: 1px solid var(--rc-line);
+    padding: clamp(1.5rem, 4vw, 2.75rem);
+    color: #0b0b0c;
+    box-shadow: 0 1px 2px rgba(11, 11, 12, 0.04);
+  }
+
+  .rc-kicker {
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #6e6e73;
+  }
+
+  .rc-paper-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-bottom: 1.4rem;
+    border-bottom: 1px solid #0b0b0c;
+  }
+
+  .rc-issuer {
+    margin-top: 0.5rem;
+    font-size: 1.45rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .rc-address {
+    margin-top: 0.5rem;
+    display: grid;
+    gap: 0.1rem;
+    font-style: normal;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: #3a3a3c;
+  }
+
+  .rc-no {
+    flex: none;
+    text-align: right;
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    font-size: 0.95rem;
+  }
+
+  .rc-no .rc-kicker {
+    display: block;
+    margin-bottom: 0.2rem;
+  }
+
+  .rc-empty {
+    margin-top: 1.5rem;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: #6e6e73;
+  }
+
+  .rc-block {
+    margin-top: 1.5rem;
+  }
+
+  .rc-patient,
+  .rc-service {
+    margin-top: 0.35rem;
+    font-size: 1.02rem;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  .rc-meta {
+    margin-top: 1.5rem;
+    display: grid;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-top: 1px solid var(--rc-line-soft);
+    border-bottom: 1px solid var(--rc-line-soft);
+  }
+
+  .rc-meta dd {
+    margin-top: 0.25rem;
+    font-size: 0.9rem;
+  }
+
+  .rc-table {
+    width: 100%;
+    margin-top: 1.75rem;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  .rc-table th {
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    font-size: 0.6rem;
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #6e6e73;
+    text-align: left;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--rc-line);
+  }
+
+  .rc-table th:last-child {
+    text-align: right;
+  }
+
+  .rc-table td {
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--rc-line-soft);
+    vertical-align: top;
+    line-height: 1.45;
+  }
+
+  .rc-td-date {
+    white-space: nowrap;
+    color: #3a3a3c;
+    padding-left: 1rem;
+  }
+
+  .rc-td-num {
+    text-align: right;
+    white-space: nowrap;
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    padding-left: 1rem;
+  }
+
+  .rc-totals {
+    margin-top: 1.5rem;
+    margin-left: auto;
+    display: grid;
+    gap: 0.55rem;
+    max-width: 24rem;
+  }
+
+  .rc-totals > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.5rem;
+    font-size: 0.88rem;
+  }
+
+  .rc-totals dt {
+    color: #3a3a3c;
+  }
+
+  .rc-totals dd {
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    white-space: nowrap;
+  }
+
+  /* The patient's share is the number everyone is actually looking for. */
+  .rc-totals > div.is-strong {
+    margin-top: 0.35rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid #0b0b0c;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .rc-totals > div.is-strong dt {
+    color: #0b0b0c;
+  }
+
+  .rc-derived {
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #a1a1a6;
+  }
+
+  .rc-notes {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rc-line-soft);
+  }
+
+  .rc-notes p + p {
+    margin-top: 0.6rem;
+    font-size: 0.86rem;
+    line-height: 1.65;
+    color: #3a3a3c;
+  }
+
+  .rc-foot {
+    margin-top: 2rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--rc-line-soft);
+    font-size: 0.82rem;
+    color: #3a3a3c;
+  }
+}
+
+/* Focus ring, kept out of the layer so a utility border cannot beat it */
+.rc-input:focus-visible {
+  outline: none;
+  border-color: #0b0b0c;
+  box-shadow: 0 0 0 3px rgba(11, 11, 12, 0.1);
+}
+
+.rc-ghost.is-arming {
+  border-color: #0b0b0c;
+  background: #0b0b0c;
+  color: #f5f4f1;
+}
+
+@media (min-width: 640px) {
+  .rc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rc-field-wide,
+  .rc-items {
+    grid-column: 1 / -1;
+  }
+  .rc-meta {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .rc-page {
+    padding: 3.5rem 2.5rem 6rem;
+  }
+  .rc-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 3.5rem;
+  }
+  /* The sheet stays in view while the form is scrolled. */
+  .rc-preview-inner {
+    position: sticky;
+    top: 2.5rem;
+    max-height: calc(100vh - 5rem);
+    overflow-y: auto;
+  }
+}
+
+/* Narrow phones: the line-item row stops being a row. */
+@media (max-width: 639px) {
+  .rc-items-head {
+    display: none;
+  }
+  .rc-item {
+    grid-template-columns: minmax(0, 1fr) 2rem;
+    gap: 0.4rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid rgba(11, 11, 12, 0.08);
+  }
+  .rc-item > .rc-input:first-child {
+    grid-column: 1 / -1;
+  }
+  .rc-item-drop {
+    grid-row: 2;
+    grid-column: 2;
+  }
+}
+
+/* ---------------------------------------------------------------- printing
+   Only the receipt reaches the paper. `visibility` rather than `display` is
+   what makes that one rule enough: the sheet keeps its place in the layout
+   while every ancestor's chrome — the form, the toolbar, the page heading —
+   simply stops being painted. */
+@media print {
+  body:has(.rc-page) * {
+    visibility: hidden;
+  }
+  body:has(.rc-page) .rc-paper,
+  body:has(.rc-page) .rc-paper * {
+    visibility: visible;
+  }
+  body:has(.rc-page) .rc-paper {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  body:has(.rc-page) .rc-preview-inner {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .rc-empty {
+    display: none;
+  }
+  @page {
+    margin: 18mm;
+  }
+}
+
+/* ---------------------------------------------------------------- /receipts
+   Attachments. The editor side (thumbnail + caption + reorder) and the
+   printed side (a grid of figures under the receipt). Same layer rules as
+   the block above: components in the layer, state and media queries below it.
+   =========================================================================== */
+
+@layer components {
+  .rc-shots-editor {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .rc-shots-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+  }
+
+  /* The real input is replaced by its own label, which is styled as a button.
+     Kept reachable rather than `display: none` so it still takes focus from
+     the keyboard and the label's focus ring has something to follow. */
+  .rc-file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .rc-file-label {
+    cursor: pointer;
+  }
+
+  .rc-warn {
+    font-size: 0.75rem;
+    line-height: 1.55;
+    color: #0b0b0c;
+    border-left: 2px solid #0b0b0c;
+    padding: 0.1rem 0 0.1rem 0.7rem;
+  }
+
+  .rc-shot-list {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .rc-shot-row {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 0.8rem;
+    align-items: start;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid rgba(11, 11, 12, 0.08);
+  }
+
+  .rc-shot-row:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .rc-shot-thumb {
+    width: 4.5rem;
+    height: 4.5rem;
+    object-fit: cover;
+    border: 1px solid rgba(11, 11, 12, 0.14);
+    background: #ffffff;
+  }
+
+  .rc-shot-fields {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .rc-shot-buttons {
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  .rc-mini {
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    min-height: 32px;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid rgba(11, 11, 12, 0.2);
+    color: #3a3a3c;
+    background: transparent;
+    transition: color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .rc-mini:hover:not(:disabled) {
+    color: #0b0b0c;
+    border-color: #0b0b0c;
+  }
+
+  .rc-mini:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  /* ------------------------------------------------- on the receipt itself */
+
+  .rc-shots {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rc-line-soft);
+  }
+
+  .rc-shot-grid {
+    margin-top: 0.9rem;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  }
+
+  .rc-shot {
+    margin: 0;
+    /* A scan should never be cropped — the whole document is the point. */
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .rc-shot img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border: 1px solid var(--rc-line);
+  }
+
+  .rc-shot figcaption {
+    font-size: 0.76rem;
+    line-height: 1.5;
+    color: #3a3a3c;
+  }
+}
+
+.rc-file:focus-visible + .rc-file-label {
+  border-color: #0b0b0c;
+  box-shadow: 0 0 0 3px rgba(11, 11, 12, 0.1);
+}
+
+@media (max-width: 479px) {
+  .rc-shot-row {
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+  }
+  .rc-shot-thumb {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+}
+
+@media print {
+  /* Keep a figure and its caption on one sheet, and stop a tall scan from
+     filling a page on its own — the receipt is the document, the attachment
+     is evidence beside it. */
+  .rc-shot {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .rc-shot img {
+    max-height: 11cm;
+    object-fit: contain;
+    object-position: left top;
+  }
+  .rc-shot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------------------------------------------------------------- /receipts
+   The saved-receipt library: the status line under the toolbar and the list
+   of receipts kept in this browser.
+   =========================================================================== */
+
+@layer components {
+  .rc-solid {
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    min-height: 40px;
+    padding: 0.6rem 1.1rem;
+    border: 1px solid #0b0b0c;
+    background: #0b0b0c;
+    color: #f5f4f1;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .rc-solid:hover {
+    background: #2a2a2d;
+    border-color: #2a2a2d;
+  }
+
+  .rc-status {
+    margin: -0.9rem 0 1.5rem;
+    font-size: 0.75rem;
+    line-height: 1.55;
+    color: #6e6e73;
+  }
+
+  .rc-status strong {
+    font-weight: 500;
+    color: #0b0b0c;
+  }
+
+  .rc-note {
+    margin: -0.9rem 0 1.5rem;
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+    color: #0b0b0c;
+  }
+
+  .rc-saved-list {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .rc-saved {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.9rem 1rem;
+    background: #ffffff;
+    border: 1px solid var(--rc-line);
+  }
+
+  /* The one currently loaded into the form, so it is obvious which receipt
+     the fields on this page belong to. */
+  .rc-saved.is-open {
+    border-color: #0b0b0c;
+    box-shadow: inset 2px 0 0 #0b0b0c;
+  }
+
+  .rc-saved-title {
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .rc-saved-meta {
+    margin-top: 0.25rem;
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    line-height: 1.5;
+    color: #6e6e73;
+  }
+
+  .rc-saved-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+}
+
+.rc-mini.is-arming {
+  border-color: #0b0b0c;
+  background: #0b0b0c;
+  color: #f5f4f1;
+}
+
+@media (min-width: 480px) {
+  .rc-saved {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+  }
+  .rc-saved-buttons {
+    justify-content: flex-end;
+  }
+}

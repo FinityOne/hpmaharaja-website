@@ -18,7 +18,9 @@ import { usePathname } from "next/navigation";
 export default function FooterGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
-  if (pathname.startsWith("/marriage")) return null;
+  /* Same for /receipts: an unlisted print tool, where a footer full of
+     ventures and merch would also land on the printed sheet. */
+  if (pathname.startsWith("/marriage") || pathname.startsWith("/receipts")) return null;
 
   return <>{children}</>;
 }
