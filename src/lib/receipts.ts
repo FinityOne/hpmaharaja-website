@@ -93,6 +93,35 @@ export type ReceiptDraft = {
   images: ReceiptImage[];
 };
 
+/**
+ * A receipt that has been saved to this browser, as opposed to the draft
+ * currently being edited. Reopening one replaces the draft with its contents,
+ * so editing and reprinting an old receipt is the same code path as writing a
+ * new one — there is no separate read-only mode to keep in step.
+ */
+export type SavedReceipt = {
+  id: string;
+  /** ISO timestamp of the last save. Shown in the list, newest first. */
+  savedAt: string;
+  draft: ReceiptDraft;
+};
+
+/**
+ * What a saved receipt is called in the list.
+ *
+ * Derived rather than typed: a name field would be one more thing to fill in
+ * on a form whose whole premise is that nothing is required, and the fields
+ * that identify a receipt are already on it. Falls back through the things
+ * most likely to have been filled in, and never invents one.
+ */
+export function receiptTitle(draft: ReceiptDraft): string {
+  const parties = [draft.patientName.trim(), draft.providerName.trim()].filter(Boolean);
+  if (parties.length) return parties.join(" · ");
+  if (draft.serviceType.trim()) return draft.serviceType.trim();
+  if (draft.receiptNo.trim()) return `Receipt no. ${draft.receiptNo.trim()}`;
+  return "Untitled receipt";
+}
+
 export type FieldDef = {
   key: Exclude<keyof ReceiptDraft, "items" | "images">;
   label: string;

@@ -12,89 +12,179 @@ import {
   MAX_IMAGES,
   META_FIELDS,
   PARTY_FIELDS,
+  receiptTitle,
   SAMPLE_DRAFT,
   SUMMARY_FIELDS,
   sumItems,
   type FieldDef,
   type ReceiptDraft,
+  type SavedReceipt,
 } from "@/lib/receipts";
 import { readImageFile } from "./readImage";
+import {
+  loadLibrary,
+  loadWorkspace,
+  newReceiptId,
+  saveLibrary,
+  saveWorkspace,
+  type WriteResult,
+} from "./storage";
 
 /**
  * The whole tool: a form on the left, the receipt it produces on the right.
  *
- * Nothing leaves the browser. There is no form action and no fetch — the
- * draft lives in React state, is mirrored into localStorage so a reload does
- * not lose an afternoon's typing, and the finished receipt is produced by the
- * browser's own print dialog ("Save as PDF"). That matters here: the fields
- * are the kind of thing a clinic prints, and they have no business being
- * posted anywhere.
+ * The preview is not a preview of a pending action — it is the same draft
+ * state the inputs are bound to, re-rendered on every keystroke. There is no
+ * "generate" step, and there should not be one: the sheet on the right fills
+ * in as the form on the left is filled in.
+ *
+ * Nothing leaves the browser. There is no form action and no fetch. The draft
+ * lives in React state and is mirrored into localStorage, saved receipts live
+ * in a second localStorage key, and the finished PDF comes out of the
+ * browser's own print dialog. That matters here: these fields are the kind of
+ * thing a clinic prints, and they have no business being posted anywhere.
  *
  * Printing is done with CSS rather than a PDF library. `@media print` in
  * globals.css hides every chrome element on the page and leaves the `.rc-paper`
  * block alone on the sheet, so what prints is exactly what the preview shows.
+ *
+ * See `storage.ts` for what is kept on disk and how a full quota is handled.
  */
-
-const STORAGE_KEY = "hp-receipts-draft-v1";
 
 export default function ReceiptBuilder() {
   const [draft, setDraft] = useState<ReceiptDraft>(BLANK_DRAFT);
   const [confirmingClear, setConfirmingClear] = useState(false);
-  /* The server renders the blank draft; the saved one is only read after
-     mount, so the first client render matches the HTML. */
+  /* The server renders the blank draft and an empty library; both are only
+     read after mount, so the first client render matches the HTML. */
   const [restored, setRestored] = useState(false);
-  /* False once the draft has had to be saved without its attachments because
-     they would not fit in localStorage. Surfaced in the form, because the
-     difference only shows up on a reload — by which point it is too late. */
-  const [imagesSaved, setImagesSaved] = useState(true);
+  const [library, setLibrary] = useState<SavedReceipt[]>([]);
+  /* Which saved receipt the draft came from, so "Update" knows what it is
+     updating. Null means the draft is not yet in the library. */
+  const [openId, setOpenId] = useState<string | null>(null);
+  /* The last save that had to drop attachments to fit, so the form can say
+     so — otherwise the loss only shows up on a reload, too late to act on. */
+  const [trimmed, setTrimmed] = useState(false);
+  const [storageError, setStorageError] = useState("");
+  const [saveNote, setSaveNote] = useState("");
   const [imageError, setImageError] = useState("");
   const [reading, setReading] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
   const clearTimer = useRef<number | null>(null);
+  const noteTimer = useRef<number | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as Partial<ReceiptDraft>;
-        /* Spread over a fresh blank so a draft saved before a field existed
-           still loads, with the new field empty rather than undefined. */
-        setDraft({ ...BLANK_DRAFT(), ...parsed });
-      }
-    } catch {
-      /* Private mode, blocked storage, or a draft from an older shape.
-         Starting blank is the right fallback and not worth reporting. */
-    }
+    const workspace = loadWorkspace();
+    setDraft(workspace.draft);
+    setOpenId(workspace.openId);
+    setLibrary(loadLibrary());
     setRestored(true);
   }, []);
 
+  /* The in-progress draft is mirrored on every change; the library is only
+     written when something is deliberately saved. */
   useEffect(() => {
     if (!restored) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
-      setImagesSaved(true);
-    } catch {
-      /* Almost always the quota, and almost always the attachments: a few
-         scans of base64 are worth more than the ~5MB a browser allows. Save
-         the typing rather than losing the lot, and say so in the form. */
-      try {
-        window.localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({ ...draft, images: [] }),
-        );
-      } catch {
-        /* Storage unavailable entirely — the draft still works for this visit. */
-      }
-      setImagesSaved(draft.images.length === 0);
-    }
-  }, [draft, restored]);
+    const result = saveWorkspace({ draft, openId });
+    setTrimmed(result === "trimmed" && draft.images.length > 0);
+  }, [draft, openId, restored]);
 
   useEffect(
     () => () => {
       if (clearTimer.current) window.clearTimeout(clearTimer.current);
+      if (noteTimer.current) window.clearTimeout(noteTimer.current);
     },
     [],
   );
+
+  /* ---------------------------------------------------------- the library */
+
+  const openEntry = openId ? library.find((entry) => entry.id === openId) : undefined;
+
+  /* Compared as JSON rather than field by field: the draft is plain data, and
+     a deep equality helper here would need updating every time a field is
+     added — exactly the kind of thing that silently stops being true. */
+  const dirty = openEntry
+    ? JSON.stringify(openEntry.draft) !== JSON.stringify(draft)
+    : false;
+
+  const flash = (message: string) => {
+    setSaveNote(message);
+    if (noteTimer.current) window.clearTimeout(noteTimer.current);
+    noteTimer.current = window.setTimeout(() => setSaveNote(""), 4000);
+  };
+
+  /** Writes `entries`, reports a trim, and only commits state if it stuck. */
+  const commitLibrary = (entries: SavedReceipt[], trimId?: string): WriteResult => {
+    const result = saveLibrary(entries, trimId);
+    if (result === "failed") {
+      setStorageError(
+        "This browser has no room left to save. Delete a saved receipt, or print this one before you leave the page.",
+      );
+      return result;
+    }
+    setStorageError("");
+    setLibrary(entries);
+    return result;
+  };
+
+  /** Saves the draft as a new library entry, or updates the open one. */
+  const saveCurrent = (asNew = false) => {
+    const id = asNew || !openId ? newReceiptId() : openId;
+    const entry: SavedReceipt = { id, savedAt: new Date().toISOString(), draft };
+    const rest = library.filter((existing) => existing.id !== id);
+    const result = commitLibrary([entry, ...rest], id);
+    if (result === "failed") return;
+    setOpenId(id);
+    flash(
+      result === "trimmed"
+        ? "Saved — but without the images, which were too large for this browser."
+        : asNew || !openEntry
+          ? "Saved to this browser."
+          : "Updated.",
+    );
+  };
+
+  /** Loads a saved receipt back into the form, where it can be edited. */
+  const openSaved = (id: string) => {
+    const entry = library.find((existing) => existing.id === id);
+    if (!entry) return;
+    setDraft(entry.draft);
+    setOpenId(entry.id);
+    setImageError("");
+    setConfirmingDelete(null);
+    flash(`Opened “${receiptTitle(entry.draft)}”.`);
+  };
+
+  /** A copy, left unsaved, so last month's receipt can seed this month's. */
+  const duplicateSaved = (id: string) => {
+    const entry = library.find((existing) => existing.id === id);
+    if (!entry) return;
+    setDraft(entry.draft);
+    setOpenId(null);
+    setConfirmingDelete(null);
+    flash("Copied into the form — save it to add a second receipt.");
+  };
+
+  const deleteSaved = (id: string) => {
+    if (confirmingDelete !== id) {
+      setConfirmingDelete(id);
+      return;
+    }
+    setConfirmingDelete(null);
+    commitLibrary(library.filter((entry) => entry.id !== id));
+    /* The form keeps whatever is in it; it just is not attached to a saved
+       receipt any more, so the next save makes a new one. */
+    if (openId === id) setOpenId(null);
+  };
+
+  /** Starts a fresh receipt without touching what is already saved. */
+  const startNew = () => {
+    setDraft(BLANK_DRAFT());
+    setOpenId(null);
+    setImageError("");
+    flash("Started a new receipt.");
+  };
 
   const set = <K extends keyof ReceiptDraft>(key: K, value: ReceiptDraft[K]) =>
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -185,16 +275,108 @@ export default function ReceiptBuilder() {
     setConfirmingClear(false);
     setImageError("");
     setDraft(BLANK_DRAFT());
+    /* Emptying the form must not empty the saved receipt it came from: it is
+       detached instead, so the next save creates a new entry rather than
+       overwriting a real receipt with a blank one. */
+    setOpenId(null);
   };
 
   return (
     <div className="rc-layout">
       <section className="rc-form" aria-label="Receipt details">
-        <Toolbar
-          onSample={() => setDraft(SAMPLE_DRAFT())}
-          onClear={handleClear}
-          confirmingClear={confirmingClear}
-        />
+        <div className="rc-toolbar">
+          <button type="button" className="rc-solid" onClick={() => saveCurrent()}>
+            {openEntry ? "Update saved receipt" : "Save to this browser"}
+          </button>
+          {openEntry ? (
+            <button type="button" className="rc-ghost" onClick={() => saveCurrent(true)}>
+              Save as a copy
+            </button>
+          ) : null}
+          <button type="button" className="rc-ghost" onClick={startNew}>
+            New
+          </button>
+          <button type="button" className="rc-ghost" onClick={() => setDraft(SAMPLE_DRAFT())}>
+            Fill an example
+          </button>
+          <button
+            type="button"
+            className={`rc-ghost${confirmingClear ? " is-arming" : ""}`}
+            onClick={handleClear}
+          >
+            {confirmingClear ? "Tap again to clear" : "Clear"}
+          </button>
+        </div>
+
+        <p className="rc-status">
+          {openEntry ? (
+            <>
+              Editing <strong>{receiptTitle(openEntry.draft)}</strong>
+              {dirty ? " · unsaved changes" : " · saved"}
+            </>
+          ) : (
+            "Not saved yet — this draft is kept as you type, but it won't appear in the list below until you save it."
+          )}
+        </p>
+
+        {saveNote ? <p className="rc-note">{saveNote}</p> : null}
+        {storageError ? <p className="rc-warn">{storageError}</p> : null}
+
+        {library.length ? (
+          <Fieldset title={`Saved receipts (${library.length})`}>
+            <ul className="rc-saved-list">
+              {library.map((entry) => (
+                <li
+                  key={entry.id}
+                  className={`rc-saved${entry.id === openId ? " is-open" : ""}`}
+                >
+                  <div className="rc-saved-head">
+                    <p className="rc-saved-title">{receiptTitle(entry.draft)}</p>
+                    <p className="rc-saved-meta">
+                      {[
+                        formatDate(entry.draft.serviceDate),
+                        displayAmount(
+                          entry.draft.total,
+                          entry.draft.currency.trim() || "$",
+                        ),
+                        entry.draft.images.length
+                          ? `${entry.draft.images.length} image${entry.draft.images.length > 1 ? "s" : ""}`
+                          : "",
+                        `saved ${savedAtLabel(entry.savedAt)}`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                  <div className="rc-saved-buttons">
+                    <button
+                      type="button"
+                      className="rc-mini"
+                      onClick={() => openSaved(entry.id)}
+                      disabled={entry.id === openId && !dirty}
+                    >
+                      {entry.id === openId ? (dirty ? "Revert" : "Open") : "Open"}
+                    </button>
+                    <button
+                      type="button"
+                      className="rc-mini"
+                      onClick={() => duplicateSaved(entry.id)}
+                    >
+                      Duplicate
+                    </button>
+                    <button
+                      type="button"
+                      className={`rc-mini${confirmingDelete === entry.id ? " is-arming" : ""}`}
+                      onClick={() => deleteSaved(entry.id)}
+                    >
+                      {confirmingDelete === entry.id ? "Really delete" : "Delete"}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Fieldset>
+        ) : null}
 
         {PARTY_FIELDS.map((group) => (
           <Fieldset key={group.title} title={group.title}>
@@ -347,7 +529,7 @@ export default function ReceiptBuilder() {
             </div>
 
             {imageError ? <p className="rc-warn">{imageError}</p> : null}
-            {draft.images.length && !imagesSaved ? (
+            {trimmed ? (
               <p className="rc-warn">
                 Too large to save to this browser — the typed fields are kept,
                 but the images will be gone if you reload. Print before you do.
@@ -430,29 +612,24 @@ export default function ReceiptBuilder() {
 
 /* ----------------------------------------------------------------- form bits */
 
-function Toolbar({
-  onSample,
-  onClear,
-  confirmingClear,
-}: {
-  onSample: () => void;
-  onClear: () => void;
-  confirmingClear: boolean;
-}) {
-  return (
-    <div className="rc-toolbar">
-      <button type="button" className="rc-ghost" onClick={onSample}>
-        Fill an example
-      </button>
-      <button
-        type="button"
-        className={`rc-ghost${confirmingClear ? " is-arming" : ""}`}
-        onClick={onClear}
-      >
-        {confirmingClear ? "Tap again to clear" : "Clear"}
-      </button>
-    </div>
-  );
+/**
+ * "saved 14:20" for today, "saved 3 Dec" before that.
+ *
+ * Only ever runs in the browser — the library is read after mount, so the
+ * list is empty in the server-rendered HTML and there is no clock for the
+ * two renders to disagree about.
+ */
+function savedAtLabel(iso: string): string {
+  const when = new Date(iso);
+  if (Number.isNaN(when.getTime())) return "";
+  const today = new Date();
+  const sameDay =
+    when.getFullYear() === today.getFullYear() &&
+    when.getMonth() === today.getMonth() &&
+    when.getDate() === today.getDate();
+  return sameDay
+    ? when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
+    : when.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
 function Fieldset({ title, children }: { title: string; children: React.ReactNode }) {
