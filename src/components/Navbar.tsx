@@ -19,7 +19,10 @@ export default function Navbar() {
      there — its own progress rail takes the top of the screen, and the
      footer still carries every route for anyone who wants the rest of
      the site. */
-  const hidden = pathname.startsWith("/marriage");
+  /* /receipts is an unlisted utility — no nav, no sitemap, no index. The
+     chrome would only get in the way of a two-pane tool, and printing it is
+     the whole point. */
+  const hidden = pathname.startsWith("/marriage") || pathname.startsWith("/receipts");
 
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
