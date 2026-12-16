@@ -178,7 +178,12 @@ export const PARTY_FIELDS: { title: string; fields: FieldDef[] }[] = [
 /** The reference strip that runs across the receipt under the header. */
 export const META_FIELDS: FieldDef[] = [
   { key: "receiptNo", label: "Receipt number", placeholder: "0001" },
-  { key: "serviceDate", label: "Date of service", type: "date" },
+  {
+    key: "serviceDate",
+    label: "Date of service",
+    hint: "Also fills the date issued, until you set that one yourself.",
+    type: "date",
+  },
   { key: "issueDate", label: "Date issued", type: "date" },
   { key: "method", label: "Payment method", placeholder: "Visa ending 4412" },
 ];

@@ -51,6 +51,12 @@ import {
  * See `storage.ts` for what is kept on disk and how a full quota is handled.
  */
 
+/** Each date field and the one it fills in for. */
+const DATE_PARTNER: Record<string, "serviceDate" | "issueDate" | undefined> = {
+  serviceDate: "issueDate",
+  issueDate: "serviceDate",
+};
+
 export default function ReceiptBuilder() {
   const [draft, setDraft] = useState<ReceiptDraft>(BLANK_DRAFT);
   const [confirmingClear, setConfirmingClear] = useState(false);
@@ -69,6 +75,10 @@ export default function ReceiptBuilder() {
   const [imageError, setImageError] = useState("");
   const [reading, setReading] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
+  /* Which date fields currently hold a value copied from the other one, and
+     so may be overwritten by a later change. A ref, not state: it changes
+     only alongside a draft update that re-renders anyway. */
+  const autoDate = useRef<Record<string, boolean>>({});
   const clearTimer = useRef<number | null>(null);
   const noteTimer = useRef<number | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
@@ -145,11 +155,22 @@ export default function ReceiptBuilder() {
     );
   };
 
+  /**
+   * Swaps the whole draft out, and forgets which dates were copies.
+   *
+   * The dates on a saved or example receipt were put there deliberately, so
+   * neither of them is a copy that a later edit is free to overwrite.
+   */
+  const replaceDraft = (next: ReceiptDraft) => {
+    autoDate.current = {};
+    setDraft(next);
+  };
+
   /** Loads a saved receipt back into the form, where it can be edited. */
   const openSaved = (id: string) => {
     const entry = library.find((existing) => existing.id === id);
     if (!entry) return;
-    setDraft(entry.draft);
+    replaceDraft(entry.draft);
     setOpenId(entry.id);
     setImageError("");
     setConfirmingDelete(null);
@@ -160,7 +181,7 @@ export default function ReceiptBuilder() {
   const duplicateSaved = (id: string) => {
     const entry = library.find((existing) => existing.id === id);
     if (!entry) return;
-    setDraft(entry.draft);
+    replaceDraft(entry.draft);
     setOpenId(null);
     setConfirmingDelete(null);
     flash("Copied into the form — save it to add a second receipt.");
@@ -180,14 +201,44 @@ export default function ReceiptBuilder() {
 
   /** Starts a fresh receipt without touching what is already saved. */
   const startNew = () => {
-    setDraft(BLANK_DRAFT());
+    replaceDraft(BLANK_DRAFT());
     setOpenId(null);
     setImageError("");
     flash("Started a new receipt.");
   };
 
-  const set = <K extends keyof ReceiptDraft>(key: K, value: ReceiptDraft[K]) =>
-    setDraft((prev) => ({ ...prev, [key]: value }));
+  /**
+   * Setting either date fills the other one.
+   *
+   * On most receipts the service happened and the receipt was written the
+   * same day, so typing the date twice is pure friction. The copy is a
+   * default, never an override: the partner field is only filled while it is
+   * empty or still holds a value this put there (tracked in `autoDate`).
+   * Touch it yourself and it stops following — including if you then go back
+   * and change the first date.
+   */
+  const set = <K extends keyof ReceiptDraft>(key: K, value: ReceiptDraft[K]) => {
+    const partner = DATE_PARTNER[key as string];
+
+    if (partner) {
+      /* This field was just typed into, so it is no longer a copy. */
+      autoDate.current[key as string] = false;
+    }
+
+    setDraft((prev) => {
+      const next = { ...prev, [key]: value };
+      if (
+        partner &&
+        typeof value === "string" &&
+        value &&
+        (!prev[partner] || autoDate.current[partner])
+      ) {
+        next[partner] = value;
+        autoDate.current[partner] = true;
+      }
+      return next;
+    });
+  };
 
   const setItem = (id: string, key: "service" | "date" | "amount", value: string) =>
     setDraft((prev) => ({
@@ -274,7 +325,7 @@ export default function ReceiptBuilder() {
     if (clearTimer.current) window.clearTimeout(clearTimer.current);
     setConfirmingClear(false);
     setImageError("");
-    setDraft(BLANK_DRAFT());
+    replaceDraft(BLANK_DRAFT());
     /* Emptying the form must not empty the saved receipt it came from: it is
        detached instead, so the next save creates a new entry rather than
        overwriting a real receipt with a blank one. */
@@ -296,7 +347,7 @@ export default function ReceiptBuilder() {
           <button type="button" className="rc-ghost" onClick={startNew}>
             New
           </button>
-          <button type="button" className="rc-ghost" onClick={() => setDraft(SAMPLE_DRAFT())}>
+          <button type="button" className="rc-ghost" onClick={() => replaceDraft(SAMPLE_DRAFT())}>
             Fill an example
           </button>
           <button
@@ -449,6 +500,9 @@ export default function ReceiptBuilder() {
             <button type="button" className="rc-add" onClick={addItem}>
               + Add a line
             </button>
+            <p className="rc-hint">
+              Leave a line&rsquo;s date blank and it uses the date of service.
+            </p>
           </div>
         </Fieldset>
 
@@ -802,7 +856,13 @@ function Receipt({ draft }: { draft: ReceiptDraft }) {
             {itemRows.map((item) => (
               <tr key={item.id}>
                 <td>{item.service.trim() || "—"}</td>
-                <td className="rc-td-date">{formatDate(item.date) || ""}</td>
+                {/* A line with no date of its own is dated by the receipt —
+                    the documented behaviour of a blank item date, and one
+                    less field to retype when every charge is from the same
+                    visit. */}
+                <td className="rc-td-date">
+                  {formatDate(item.date || draft.serviceDate)}
+                </td>
                 <td className="rc-td-num">{displayAmount(item.amount, currency)}</td>
               </tr>
             ))}
