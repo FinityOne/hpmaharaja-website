@@ -669,6 +669,16 @@ export const GATE_GREETING = "Jai Shree Krishna,";
 /** Shown when the link carries no name at all. */
 export const GATE_FALLBACK_GREETING = "Jai Shree Krishna.";
 
+/** The line under the greeting on a personalized link. */
+export const GATE_SUB = "You’ve been sent something a little more honest than a biodata.";
+
+/**
+ * The same line for the nameless link — the one in the nav, the footer and
+ * anywhere Heran shares the page without addressing it to one person. Nobody
+ * sent it to them, so it says what the page is instead.
+ */
+export const GATE_FALLBACK_SUB = "This is something a little more honest than a biodata.";
+
 /* --------------------------------------------------------- the time slots */
 
 /**

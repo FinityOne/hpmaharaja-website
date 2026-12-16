@@ -14,25 +14,37 @@ import { GUEST_PARAMS, sanitizeGuestName } from "@/lib/marriage";
  * keeps the page static and keeps crawlers looking at the real page rather
  * than at a greeting addressed to nobody.
  *
- * Returns "" until mount, and "" whenever the link carries no usable name.
+ * `ready` turns true once the query has actually been read, which is the
+ * difference between "this link carries no name" and "we have not looked
+ * yet". The gate needs that distinction, so a personalized link never
+ * flashes the nameless greeting on its way to her name.
  */
-export default function useGuestName(): string {
-  const [name, setName] = useState("");
+export function useGuestLink(): { name: string; ready: boolean } {
+  const [state, setState] = useState({ name: "", ready: false });
 
   useEffect(() => {
+    let name = "";
     try {
       const params = new URLSearchParams(window.location.search);
       for (const key of GUEST_PARAMS) {
         const found = sanitizeGuestName(params.get(key));
         if (found) {
-          setName(found);
-          return;
+          name = found;
+          break;
         }
       }
     } catch {
       /* A malformed query string is not worth breaking the page over. */
     }
+    setState({ name, ready: true });
   }, []);
 
-  return name;
+  return state;
+}
+
+/**
+ * Returns "" until mount, and "" whenever the link carries no usable name.
+ */
+export default function useGuestName(): string {
+  return useGuestLink().name;
 }

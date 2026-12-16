@@ -6,11 +6,13 @@ import {
   GATE_ENTER,
   GATE_EYEBROW,
   GATE_FALLBACK_GREETING,
+  GATE_FALLBACK_SUB,
   GATE_GREETING,
   GATE_LINES,
   GATE_SKIP,
+  GATE_SUB,
 } from "@/lib/marriage";
-import useGuestName from "./useGuestName";
+import { useGuestLink } from "./useGuestName";
 
 /**
  * The door in front of the biodata.
@@ -19,32 +21,39 @@ import useGuestName from "./useGuestName";
  * first thing she sees: her name, one rotating line about what this could
  * be, and a single button. One decision, no scrolling, then the page opens.
  *
- * Three things make it safe to put a full-screen overlay in front of a page
+ * It greets a bare /marriage too — the link in the nav and the footer carries
+ * no name, and the nameless version of this page used to open straight onto
+ * the biodata with the welcome skipped entirely. Now the greeting and the
+ * subtitle simply drop the part addressed to one person; everything else
+ * behaves the same.
+ *
+ * Two things make it safe to put a full-screen overlay in front of a page
  * that SEO is load-bearing for:
  *
  * - It only exists after mount, so the server-rendered HTML is the whole
  *   biodata. Crawlers and anyone without JS never meet the gate.
- * - It only appears when the link actually carries a name. A bare
- *   /marriage behaves exactly as it did before.
  * - It is dismissible by button and by Escape, and the page behind it is
  *   the whole biodata — nothing is gated away, only delayed by one tap.
  */
 export default function WelcomeGate() {
-  const name = useGuestName();
+  const { name, ready } = useGuestLink();
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [line, setLine] = useState(0);
   const enterRef = useRef<HTMLButtonElement>(null);
 
-  /* Open whenever the link carries a name — every time, including on a
+  /* Open as soon as the query has been read — every time, including on a
      reload. It used to remember that she had already come through it in
      this tab, which meant Heran could not reliably show anyone the
      greeting, and a refresh mid-read silently dropped the one part of the
-     page addressed to her personally. The link is the switch; nothing
-     else. */
+     page addressed to her personally.
+
+     Waiting for `ready` rather than for a name is what lets the nameless
+     link open the same door: a personalized link resolves its name in the
+     same pass, so the greeting never starts generic and then changes. */
   useEffect(() => {
-    if (name) setOpen(true);
-  }, [name]);
+    if (ready) setOpen(true);
+  }, [ready]);
 
   /* Hold the page still behind the overlay. */
   useEffect(() => {
@@ -123,9 +132,7 @@ export default function WelcomeGate() {
           )}
         </h2>
 
-        <p className="mp-gate-sub">
-          You&rsquo;ve been sent something a little more honest than a biodata.
-        </p>
+        <p className="mp-gate-sub">{name ? GATE_SUB : GATE_FALLBACK_SUB}</p>
 
         {/* Re-keying replays the fade, so each line arrives rather than
             swapping in place. */}

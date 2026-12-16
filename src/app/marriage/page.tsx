@@ -105,8 +105,9 @@ export default function MarriagePage() {
 
   return (
     <div className={`mp ${cormorant.variable}`}>
-      {/* Only ever appears for a personalized link (/marriage?for=Name), and
-          only after mount — the server-rendered page is the full biodata. */}
+      {/* Greets a personalized link (/marriage?for=Name) by name and a bare
+          /marriage generically, and only after mount — the server-rendered
+          page is the full biodata either way. */}
       <WelcomeGate />
       <ScrollProgress chapters={CHAPTERS} />
 
