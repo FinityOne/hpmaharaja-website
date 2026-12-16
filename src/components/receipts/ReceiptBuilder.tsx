@@ -9,6 +9,7 @@ import {
   formatDate,
   formatMoney,
   lines,
+  MAX_IMAGES,
   META_FIELDS,
   PARTY_FIELDS,
   SAMPLE_DRAFT,
@@ -17,6 +18,7 @@ import {
   type FieldDef,
   type ReceiptDraft,
 } from "@/lib/receipts";
+import { readImageFile } from "./readImage";
 
 /**
  * The whole tool: a form on the left, the receipt it produces on the right.
@@ -41,7 +43,14 @@ export default function ReceiptBuilder() {
   /* The server renders the blank draft; the saved one is only read after
      mount, so the first client render matches the HTML. */
   const [restored, setRestored] = useState(false);
+  /* False once the draft has had to be saved without its attachments because
+     they would not fit in localStorage. Surfaced in the form, because the
+     difference only shows up on a reload — by which point it is too late. */
+  const [imagesSaved, setImagesSaved] = useState(true);
+  const [imageError, setImageError] = useState("");
+  const [reading, setReading] = useState(false);
   const clearTimer = useRef<number | null>(null);
+  const fileInput = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     try {
@@ -63,8 +72,20 @@ export default function ReceiptBuilder() {
     if (!restored) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+      setImagesSaved(true);
     } catch {
-      /* Storage full or unavailable — the draft still works for this visit. */
+      /* Almost always the quota, and almost always the attachments: a few
+         scans of base64 are worth more than the ~5MB a browser allows. Save
+         the typing rather than losing the lot, and say so in the form. */
+      try {
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ ...draft, images: [] }),
+        );
+      } catch {
+        /* Storage unavailable entirely — the draft still works for this visit. */
+      }
+      setImagesSaved(draft.images.length === 0);
     }
   }, [draft, restored]);
 
@@ -93,6 +114,65 @@ export default function ReceiptBuilder() {
       return { ...prev, items: items.length ? items : [BLANK_ITEM()] };
     });
 
+  /* ------------------------------------------------------------ attachments */
+
+  const addFiles = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+
+    const picked = Array.from(fileList);
+    const images = picked.filter((file) => file.type.startsWith("image/"));
+    const room = Math.max(0, MAX_IMAGES - draft.images.length);
+    const accepted = images.slice(0, room);
+
+    const problems: string[] = [];
+    if (images.length < picked.length) problems.push("skipped files that aren't images");
+    if (accepted.length < images.length) problems.push(`kept the first ${MAX_IMAGES}`);
+
+    setReading(true);
+    const results = await Promise.all(
+      accepted.map((file) =>
+        readImageFile(file).catch((error: Error) => {
+          problems.push(error.message);
+          return null;
+        }),
+      ),
+    );
+    setReading(false);
+
+    const loaded = results.filter((image) => image !== null);
+    if (loaded.length) {
+      setDraft((prev) => ({ ...prev, images: [...prev.images, ...loaded] }));
+    }
+    setImageError(problems.join(" · "));
+  };
+
+  const setCaption = (id: string, caption: string) =>
+    setDraft((prev) => ({
+      ...prev,
+      images: prev.images.map((image) =>
+        image.id === id ? { ...image, caption } : image,
+      ),
+    }));
+
+  const removeImage = (id: string) =>
+    setDraft((prev) => ({
+      ...prev,
+      images: prev.images.filter((image) => image.id !== id),
+    }));
+
+  /* Order is the order they print in, so it has to be changeable without a
+     drag interaction — which would need pointer handling and would not work
+     from a keyboard. */
+  const moveImage = (id: string, by: -1 | 1) =>
+    setDraft((prev) => {
+      const index = prev.images.findIndex((image) => image.id === id);
+      const next = index + by;
+      if (index < 0 || next < 0 || next >= prev.images.length) return prev;
+      const images = [...prev.images];
+      [images[index], images[next]] = [images[next], images[index]];
+      return { ...prev, images };
+    });
+
   /* "Clear" asks twice, inline, instead of opening a browser confirm dialog —
      and forgets it was asked after a few seconds. */
   const handleClear = () => {
@@ -103,6 +183,7 @@ export default function ReceiptBuilder() {
     }
     if (clearTimer.current) window.clearTimeout(clearTimer.current);
     setConfirmingClear(false);
+    setImageError("");
     setDraft(BLANK_DRAFT());
   };
 
@@ -232,9 +313,103 @@ export default function ReceiptBuilder() {
           />
         </Fieldset>
 
+        <Fieldset title="Attachments">
+          <div className="rc-shots-editor">
+            <p className="rc-hint">
+              Photos or scans to print under the receipt — the itemised bill,
+              an Explanation of Benefits, a prescription slip. Up to{" "}
+              {MAX_IMAGES}. They&rsquo;re resized in your browser and never
+              uploaded anywhere.
+            </p>
+
+            <div className="rc-shots-actions">
+              <input
+                ref={fileInput}
+                id="rc-file"
+                className="rc-file"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => {
+                  void addFiles(e.target.files);
+                  /* Reset so picking the same file twice still fires change. */
+                  e.target.value = "";
+                }}
+              />
+              <label className="rc-ghost rc-file-label" htmlFor="rc-file">
+                {reading ? "Reading…" : "Add images"}
+              </label>
+              {draft.images.length ? (
+                <span className="rc-hint">
+                  {draft.images.length} of {MAX_IMAGES}
+                </span>
+              ) : null}
+            </div>
+
+            {imageError ? <p className="rc-warn">{imageError}</p> : null}
+            {draft.images.length && !imagesSaved ? (
+              <p className="rc-warn">
+                Too large to save to this browser — the typed fields are kept,
+                but the images will be gone if you reload. Print before you do.
+              </p>
+            ) : null}
+
+            {draft.images.length ? (
+              <ul className="rc-shot-list">
+                {draft.images.map((image, index) => (
+                  <li key={image.id} className="rc-shot-row">
+                    {/* eslint-disable-next-line @next/next/no-img-element --
+                        a data URL from the viewer's own disk; next/image
+                        would try to optimise a file that has no URL. */}
+                    <img className="rc-shot-thumb" src={image.src} alt="" />
+                    <div className="rc-shot-fields">
+                      <input
+                        className="rc-input"
+                        value={image.caption}
+                        onChange={(e) => setCaption(image.id, e.target.value)}
+                        placeholder={image.name}
+                        aria-label={`Caption for ${image.name}`}
+                      />
+                      <div className="rc-shot-buttons">
+                        <button
+                          type="button"
+                          className="rc-mini"
+                          onClick={() => moveImage(image.id, -1)}
+                          disabled={index === 0}
+                          aria-label={`Move ${image.name} earlier`}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          className="rc-mini"
+                          onClick={() => moveImage(image.id, 1)}
+                          disabled={index === draft.images.length - 1}
+                          aria-label={`Move ${image.name} later`}
+                        >
+                          ↓
+                        </button>
+                        <button
+                          type="button"
+                          className="rc-mini"
+                          onClick={() => removeImage(image.id)}
+                          aria-label={`Remove ${image.name}`}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </Fieldset>
+
         <p className="rc-privacy">
-          Everything you type stays in this browser. Nothing is uploaded, and the
-          draft is saved only to this device so a reload doesn&rsquo;t lose it.
+          Everything you type, and every image you attach, stays in this
+          browser. Nothing is uploaded, and the draft is saved only to this
+          device so a reload doesn&rsquo;t lose it.
         </p>
       </section>
 
@@ -369,7 +544,8 @@ function Receipt({ draft }: { draft: ReceiptDraft }) {
     meta.length === 0 &&
     providerLines.length === 0 &&
     patientLines.length === 0 &&
-    descriptionParas.length === 0;
+    descriptionParas.length === 0 &&
+    draft.images.length === 0;
 
   return (
     <article className="rc-paper">
@@ -477,6 +653,24 @@ function Receipt({ draft }: { draft: ReceiptDraft }) {
           {descriptionParas.map((para) => (
             <p key={para.slice(0, 32)}>{para}</p>
           ))}
+        </section>
+      ) : null}
+
+      {draft.images.length ? (
+        <section className="rc-shots">
+          <p className="rc-kicker">Attachments</p>
+          <div className="rc-shot-grid">
+            {draft.images.map((image) => (
+              <figure key={image.id} className="rc-shot">
+                {/* eslint-disable-next-line @next/next/no-img-element --
+                    see the note on the editor thumbnails above. */}
+                <img src={image.src} alt={image.caption.trim() || image.name} />
+                {image.caption.trim() ? (
+                  <figcaption>{image.caption.trim()}</figcaption>
+                ) : null}
+              </figure>
+            ))}
+          </div>
         </section>
       ) : null}
 

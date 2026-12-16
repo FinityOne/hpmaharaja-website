@@ -3371,3 +3371,176 @@
     margin: 18mm;
   }
 }
+
+/* ---------------------------------------------------------------- /receipts
+   Attachments. The editor side (thumbnail + caption + reorder) and the
+   printed side (a grid of figures under the receipt). Same layer rules as
+   the block above: components in the layer, state and media queries below it.
+   =========================================================================== */
+
+@layer components {
+  .rc-shots-editor {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .rc-shots-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+  }
+
+  /* The real input is replaced by its own label, which is styled as a button.
+     Kept reachable rather than `display: none` so it still takes focus from
+     the keyboard and the label's focus ring has something to follow. */
+  .rc-file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .rc-file-label {
+    cursor: pointer;
+  }
+
+  .rc-warn {
+    font-size: 0.75rem;
+    line-height: 1.55;
+    color: #0b0b0c;
+    border-left: 2px solid #0b0b0c;
+    padding: 0.1rem 0 0.1rem 0.7rem;
+  }
+
+  .rc-shot-list {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .rc-shot-row {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 0.8rem;
+    align-items: start;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid rgba(11, 11, 12, 0.08);
+  }
+
+  .rc-shot-row:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .rc-shot-thumb {
+    width: 4.5rem;
+    height: 4.5rem;
+    object-fit: cover;
+    border: 1px solid rgba(11, 11, 12, 0.14);
+    background: #ffffff;
+  }
+
+  .rc-shot-fields {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .rc-shot-buttons {
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  .rc-mini {
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    min-height: 32px;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid rgba(11, 11, 12, 0.2);
+    color: #3a3a3c;
+    background: transparent;
+    transition: color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .rc-mini:hover:not(:disabled) {
+    color: #0b0b0c;
+    border-color: #0b0b0c;
+  }
+
+  .rc-mini:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  /* ------------------------------------------------- on the receipt itself */
+
+  .rc-shots {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rc-line-soft);
+  }
+
+  .rc-shot-grid {
+    margin-top: 0.9rem;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  }
+
+  .rc-shot {
+    margin: 0;
+    /* A scan should never be cropped — the whole document is the point. */
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .rc-shot img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border: 1px solid var(--rc-line);
+  }
+
+  .rc-shot figcaption {
+    font-size: 0.76rem;
+    line-height: 1.5;
+    color: #3a3a3c;
+  }
+}
+
+.rc-file:focus-visible + .rc-file-label {
+  border-color: #0b0b0c;
+  box-shadow: 0 0 0 3px rgba(11, 11, 12, 0.1);
+}
+
+@media (max-width: 479px) {
+  .rc-shot-row {
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+  }
+  .rc-shot-thumb {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+}
+
+@media print {
+  /* Keep a figure and its caption on one sheet, and stop a tall scan from
+     filling a page on its own — the receipt is the document, the attachment
+     is evidence beside it. */
+  .rc-shot {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .rc-shot img {
+    max-height: 11cm;
+    object-fit: contain;
+    object-position: left top;
+  }
+  .rc-shot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

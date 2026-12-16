@@ -34,6 +34,38 @@ export type LineItem = {
   amount: string;
 };
 
+/**
+ * An attached image — a scan of the superbill, a photo of the itemised bill,
+ * the Explanation of Benefits, a prescription slip.
+ *
+ * `src` is a data URL, not a file path or a remote link. There is no database
+ * and no upload endpoint behind this tool, so the picture has to travel inside
+ * the draft itself: the browser reads the file, downscales it on a canvas and
+ * keeps the result in React state. That is also why `MAX_IMAGE_EDGE` exists —
+ * a phone photo is several megabytes of base64 otherwise, which is more than
+ * localStorage will hold and more resolution than a printed sheet can use.
+ */
+export type ReceiptImage = {
+  id: string;
+  src: string;
+  /** Printed under the image. Falls back to the file name for the alt text. */
+  caption: string;
+  name: string;
+};
+
+/** Longest edge, in pixels, that an attached image is resized down to. */
+export const MAX_IMAGE_EDGE = 1600;
+
+/** JPEG quality used for the downscaled copy. */
+export const IMAGE_QUALITY = 0.82;
+
+/**
+ * How many images one receipt may carry. Not a technical ceiling — a receipt
+ * with twenty photos stapled to it is not a receipt any more, and the whole
+ * draft has to fit in one browser's storage.
+ */
+export const MAX_IMAGES = 12;
+
 export type ReceiptDraft = {
   /* Issued by */
   providerName: string;
@@ -57,10 +89,12 @@ export type ReceiptDraft = {
   /* Words */
   description: string;
   note: string;
+  /* Attachments */
+  images: ReceiptImage[];
 };
 
 export type FieldDef = {
-  key: Exclude<keyof ReceiptDraft, "items">;
+  key: Exclude<keyof ReceiptDraft, "items" | "images">;
   label: string;
   /** Shown under the input, in small type. Keep it to one short line. */
   hint?: string;
@@ -161,6 +195,7 @@ export const BLANK_DRAFT = (): ReceiptDraft => ({
   method: "",
   description: "",
   note: "",
+  images: [],
 });
 
 /**
@@ -191,6 +226,10 @@ export const SAMPLE_DRAFT = (): ReceiptDraft => ({
   description:
     "Routine annual exam with retinal imaging. Insurance was billed $200 and the remaining $40 was collected at the visit as the patient copay.",
   note: "Paid in full. Thank you.",
+  /* The example stays text-only: an attachment would have to be a real
+     photograph shipped in the bundle, and there is nothing honest to put
+     there. The attachments section simply does not print until one is added. */
+  images: [],
 });
 
 /* -------------------------------------------------------------- formatting */
