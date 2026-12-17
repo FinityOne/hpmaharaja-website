@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
+
+import { cormorant } from "../fonts";
 
 import BiodataTable from "@/components/marriage/BiodataTable";
 import CountUp from "@/components/marriage/CountUp";
@@ -74,16 +75,10 @@ import {
   quickFacts,
 } from "@/lib/marriage";
 
-/* The one serif on the site, scoped to this page by the `.mp` wrapper. The
+/* The one serif on the site is scoped to this page by the `.mp` wrapper. The
    rest of hpmaharaja.com is deliberately neutral and technical; this page is
-   the one place that should read as warm rather than as a spec sheet. */
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-cormorant",
-  display: "swap",
-});
+   the one place that should read as warm rather than as a spec sheet. It is
+   declared once in src/app/fonts.ts and shared with the invite page. */
 
 export const metadata: Metadata = {
   title: "A personal introduction",

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond } from "next/font/google";
 import Link from "next/link";
+
+import { cormorant } from "../../fonts";
 
 import BiodataTable from "@/components/marriage/BiodataTable";
 import SectionMotif from "@/components/marriage/SectionMotif";
@@ -17,14 +18,6 @@ import {
   PUBLIC_BIODATA,
   PUBLIC_CONTACT,
 } from "@/lib/marriage";
-
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-cormorant",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Detailed biodata",

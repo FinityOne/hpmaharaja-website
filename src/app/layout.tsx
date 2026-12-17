@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, Inter } from "next/font/google";
 import Link from "next/link";
 
 import "./globals.css";
+import { inter, plexMono } from "./fonts";
 import JsonLd from "@/components/JsonLd";
 import FooterGate from "@/components/FooterGate";
 import Navbar from "@/components/Navbar";
@@ -21,20 +21,6 @@ import {
   SOCIAL_LINKS,
 } from "@/lib/seo";
 import { VENTURES } from "@/lib/ventures";
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-plex-mono",
-  display: "swap",
-});
 
 const DESCRIPTION =
   "Heran Patel, also known as HP Maharaja, is a founder and creator building ventures across software, real estate, live events, and the non-profit world, and writing on ambition, identity, faith, and the pursuit of balance in chaos.";
