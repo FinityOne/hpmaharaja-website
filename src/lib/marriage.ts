@@ -15,7 +15,17 @@
  * reading on a phone, often with her parents reading over her shoulder
  * afterwards. Copy is written to be warm, specific and honest — and the
  * "not a fit" list is meant to genuinely filter, not to hedge.
+ *
+ * PRIVACY
+ * -------
+ * The page is noindex/nofollow, but it is still reachable by anyone holding
+ * the link, so the sensitive half of a biodata is kept out of it: see
+ * PUBLIC_BIODATA versus PRIVATE_BIODATA near the bottom of this file, and
+ * PUBLIC_FAMILY versus FAMILY. Only the invite-gated /marriage/invite route
+ * renders the private half.
  */
+
+import { CONTACT_EMAIL } from "@/lib/seo";
 
 /* ---------------------------------------------------------------- identity */
 
@@ -38,6 +48,16 @@ export function ageOn(on: Date = new Date()): number {
   return age;
 }
 
+/**
+ * Heran's direct lines. The phone number and the personal inbox here are
+ * treated as private: they render as text only behind the invite, in
+ * `PRIVATE_BIODATA`.
+ *
+ * `phoneHref` and `smsHref` are the exception, and deliberately so. Calling
+ * and texting is what this whole page is for, the number is already public
+ * on /contact and in the sitewide JSON-LD, and a "Call" button that opens
+ * nothing would be theatre rather than privacy.
+ */
 export const CONTACT = {
   phone: "(949) 903-9366",
   phoneHref: "tel:+19499039366",
@@ -47,7 +67,35 @@ export const CONTACT = {
   instagramHref: "https://instagram.com/heran.patel",
 } as const;
 
+/**
+ * What a public visitor's email actually goes to.
+ *
+ * The same address the rest of the site publishes, rather than the personal
+ * inbox above — so the public page can offer a working "email me" link
+ * without putting a private address into HTML that anyone can scrape.
+ */
+export const PUBLIC_CONTACT = {
+  email: CONTACT_EMAIL,
+  phoneHref: CONTACT.phoneHref,
+  smsHref: CONTACT.smsHref,
+  instagram: CONTACT.instagram,
+  instagramHref: CONTACT.instagramHref,
+} as const;
+
 /* ------------------------------------------------------------------- hero */
+
+/**
+ * The hero's one headline. It leads with what the page is for — building a
+ * life with someone — rather than with his name, which the portrait and the
+ * signature underneath already carry.
+ */
+export const HERO_HEADLINE = "Looking to build a beautiful life, together.";
+
+export const HERO_SUPPORT =
+  "I believe the best things in life are built together — a loving family, meaningful experiences, shared values and a home filled with happiness.";
+
+export const HERO_PRIMARY_CTA = "Let's Get to Know Each Other";
+export const HERO_SECONDARY_CTA = "Discover My Story";
 
 /** Rotated under his name in the hero, one line at a time. */
 export const HERO_LINES = [
@@ -89,9 +137,14 @@ export function quickFacts(on: Date = new Date()): QuickFact[] {
   return [
     {
       label: "Born",
-      value: `April 25, 1996`,
+      value: "April 1996",
       note: `${age} years old`,
-      detail: `${BIRTH_TIME} in London, U.K. — my mum still tells the story better than I do.`,
+      /* The day and the time of birth are deliberately not here: this page
+         is reachable by anyone, and an exact birth date is the one line of a
+         biodata worth keeping off it. Both live in PRIVATE_BIODATA and
+         render only behind the invite. */
+      detail:
+        "In London, U.K. — my mum still tells the story better than I do. The exact date and time are in the detailed biodata.",
     },
     {
       label: "Height",
@@ -138,13 +191,39 @@ export const ABOUT_SIGNOFF = "— Heran";
 
 /* ---------------------------------------------------------------- gallery */
 
+/** Gallery category ids. Every `Shot` carries exactly one. */
+export type ShotCategory = "everyday" | "culture" | "travel" | "work" | "stillness";
+
 export type Shot = {
   src: string;
   alt: string;
   caption: string;
   /** Small mono tag printed over the photo. */
   tag: string;
+  category: ShotCategory;
+  /**
+   * Landscape frames are marked so the grid can give them two columns
+   * instead of cropping a crowd shot down to a sliver.
+   */
+  wide?: boolean;
 };
+
+/**
+ * The filter chips above the gallery, in display order.
+ *
+ * Deliberately shorter than the full list of categories one might want:
+ * there are no family, wedding or temple photographs in this repository,
+ * and a category with nothing honest behind it is worse than no category.
+ * Add photos to `GALLERY` under a new id and the chip appears on its own.
+ */
+export const GALLERY_CATEGORIES: { id: ShotCategory | "all"; label: string }[] = [
+  { id: "all", label: "Everything" },
+  { id: "everyday", label: "Everyday life" },
+  { id: "culture", label: "Garba & Navratri" },
+  { id: "travel", label: "Travel" },
+  { id: "work", label: "Building things" },
+  { id: "stillness", label: "Quiet moments" },
+];
 
 export const GALLERY: Shot[] = [
   {
@@ -152,42 +231,58 @@ export const GALLERY: Shot[] = [
     alt: "Heran Patel in a white shirt on a sunlit golf course lined with palm trees",
     caption: "Off the clock. Arizona mornings are undefeated.",
     tag: "Weekend",
+    category: "everyday",
   },
   {
     src: "/images/marriage/stage-conference.jpg",
     alt: "Heran Patel in a blue suit holding a microphone on a conference stage",
     caption: "On stage talking about building things. Still get nervous. Still go up.",
     tag: "Work",
+    category: "work",
   },
   {
     src: "/images/marriage/garba-arena.jpg",
     alt: "Heran Patel in a navy kurta and printed jacket on stage at a packed Garba night at UC Irvine, arms open to the crowd",
     caption: "A full arena at Navratri. This is the night I work all year for.",
     tag: "Navratri",
+    category: "culture",
+    wide: true,
   },
   {
     src: "/images/marriage/pier-sunset.jpg",
     alt: "Heran Patel in a magenta kurta and printed scarf on a beach at sunset with a pier behind him",
     caption: "Sunset, kurta, no agenda. I take the quiet seriously too.",
     tag: "Stillness",
+    category: "stillness",
   },
   {
     src: "/images/marriage/city-street.jpg",
     alt: "Heran Patel in sunglasses and a white knit polo on a sunlit street in downtown New York",
     caption: "New city, no itinerary. My favorite kind of weekend.",
     tag: "Wandering",
+    category: "travel",
   },
   {
     src: "/images/marriage/stage-garba.jpg",
     alt: "Heran Patel in a pink kurta and black jacket singing into a microphone on a colorful festival stage",
     caption: "Hosting. If you've been to a Rameelo night, you've heard this voice.",
     tag: "On the mic",
+    category: "culture",
   },
   {
     src: "/images/marriage/arena-smile.jpg",
     alt: "Heran Patel smiling in a navy blazer and jeans at a packed arena concert",
     caption: "Somewhere in a crowd of thousands, grinning like it's the first one.",
     tag: "Live",
+    category: "everyday",
+    wide: true,
+  },
+  {
+    src: "/images/marriage/selfie-night.jpg",
+    alt: "Heran Patel smiling in a patterned shirt on a warm evening street lined with palm trees",
+    caption: "A warm evening, nowhere in particular to be. Most nights look like this.",
+    tag: "Evening",
+    category: "everyday",
   },
 ];
 
@@ -271,6 +366,20 @@ export const FAMILY: Relative[] = [
     name: "Arjun Patel",
     note: "Younger, and the funnier one",
   },
+];
+
+/**
+ * The same three people, without their names.
+ *
+ * `FAMILY` carries the full names and is rendered only behind the invite;
+ * the public profile uses this. The cho-gaam stays public on purpose — it is
+ * the field a Gujarati family actually matches on, and it identifies two
+ * villages rather than three people.
+ */
+export const PUBLIC_FAMILY: { role: string; detail: string }[] = [
+  { role: "Father", detail: "Cho-gaam: Nadiad, Gujarat" },
+  { role: "Mother", detail: "Cho-gaam: Karamsad, Gujarat" },
+  { role: "Brother", detail: "Younger, and the funnier one" },
 ];
 
 export const FAMILY_NOTE =
@@ -775,3 +884,352 @@ export const TEMPLATE_EMAIL = "Email it instead";
 
 export const TEMPLATE_PRIVACY =
   "Nothing here is stored or sent anywhere by this page — it only fills in your own messaging app, and you decide whether to hit send.";
+
+/* ------------------------------------------------------------- my story */
+
+export type Chapter = {
+  /** Short mono label down the rail. */
+  marker: string;
+  title: string;
+  body: string;
+};
+
+/**
+ * The narrative spine of the page: the human story, in order.
+ *
+ * Every chapter is drawn from a fact already stated elsewhere in this file —
+ * the journey, the degree, the companies, the side note. None of them carry
+ * a year, because the biodata does not give founding dates and guessing at
+ * them would put words in Heran's mouth. Phases, not timestamps.
+ */
+export const STORY: Chapter[] = [
+  {
+    marker: "Beginning",
+    title: "Born in London, to a Gujarati family",
+    body: "A Patel household a long way from Gujarat, holding on to all of it anyway — the language at the dinner table, the festivals in the calendar, the pure-veg kitchen. None of that ever felt like a rule I was handed. It felt like home, and it still does.",
+  },
+  {
+    marker: "Growing up",
+    title: "Then Orange County, California",
+    body: "I grew up in the suburbs with a tight Gujarati community around us, which is a particular kind of childhood: everybody's parents were your parents, every weekend had somebody's function in it, and you learned early that you belong to more people than just your own family.",
+  },
+  {
+    marker: "Studying",
+    title: "Computer Science and Electrical Engineering at UC Irvine",
+    body: "Down the road from where I grew up. I liked engineering because it is honest work — either the thing runs or it doesn't, and no amount of talking changes that. I still think about most problems that way.",
+  },
+  {
+    marker: "Working",
+    title: "Learning to actually build software",
+    body: "I took a job shipping software and found out I was good at it. Today I'm Director of Product Engineering at a fintech firm, and I genuinely like it — which I know is not the thing a founder is supposed to say.",
+  },
+  {
+    marker: "Building",
+    title: "Founding Rameelo, and filling arenas at Navratri",
+    body: "Rameelo started because the Garba nights I loved deserved a better way to get people through the door. It has now brought more than fifty thousand people together across nights in the USA. Nine nights a year I'm not a founder or an engineer — I'm somebody's host, on a mic, watching a floor fill up.",
+  },
+  {
+    marker: "Now",
+    title: "Arizona, on purpose",
+    body: "I moved to Phoenix and built a real estate portfolio here that I manage myself. Sunshine, space, and thirty minutes to a trailhead. I like putting my hand on the things I build — buildings have that over software.",
+  },
+  {
+    marker: "Alongside",
+    title: "Writing and speaking about the rest of it",
+    body: "Part-time, I write and speak about ambition, faith, and keeping your head straight while you chase things. It keeps me honest — it's hard to talk about balance on a Thursday and then live badly on a Friday.",
+  },
+];
+
+export const STORY_CLOSE =
+  "That's the shape of it so far. The part I'm looking forward to writing is the part with somebody else in it.";
+
+/* ------------------------------------------------------- values & living */
+
+export type Value = {
+  /** Icon key handled by ValueGrid. */
+  icon: string;
+  title: string;
+  body: string;
+};
+
+/**
+ * What the life actually looks like, rather than a list of adjectives.
+ * Each one restates something from the biodata in the first person.
+ */
+export const VALUES: Value[] = [
+  {
+    icon: "lotus",
+    title: "Gujarati, in practice",
+    body: "Patel, Charotar roots on both sides, and a household that stayed Gujarati across two countries. I'd want our home to sound like it too — not only at weddings and Navratri.",
+  },
+  {
+    icon: "bowl",
+    title: "Pure vegetarian",
+    body: "Vegetarian, no eggs, always have been. A veg kitchen is home to me rather than a restriction — undhiyu in winter, khichdi after a long day.",
+  },
+  {
+    icon: "home",
+    title: "Family at the centre",
+    body: "Sunday calls, loud dinners, everybody in everybody's business in the best way. You wouldn't be marrying into a quiet family. You'd be marrying into a warm one.",
+  },
+  {
+    icon: "diya",
+    title: "Faith, quietly",
+    body: "Spirituality is a practice in my house, not a performance for other people. It's how I keep perspective when the work gets loud.",
+  },
+  {
+    icon: "spark",
+    title: "Ambition with a shut-off valve",
+    body: "Two companies and a day job I like. I also know where the off switch is: I'm home for dinner, and the noise of my work stays my job to carry.",
+  },
+  {
+    icon: "pulse",
+    title: "Health as a habit",
+    body: "Gym most mornings, Arizona trails before the heat wakes up. The ask isn't that you join me at 6am — it's a walk together after dinner.",
+  },
+  {
+    icon: "plane",
+    title: "Experiences over things",
+    body: "Passport stays ready. There's a list of places I've been saving to see with someone rather than photograph alone.",
+  },
+];
+
+/* ------------------------------------------------- the future I envision */
+
+export const FUTURE_LEAD =
+  "I've thought about this properly, so here it is plainly — not as a demand, but as what I'd like us to build and what I'd hold up my end of.";
+
+export type Intention = { title: string; body: string };
+
+export const FUTURE: Intention[] = [
+  {
+    title: "A partnership, fully committed",
+    body: "Two people who chose each other and keep choosing. The wedding is the start of the effort, not the end of it.",
+  },
+  {
+    title: "A peaceful home",
+    body: "Whatever the day did to either of us, the house is where it gets set down. Calm is something you build on purpose, and I'd work at it.",
+  },
+  {
+    title: "Gujarati values, lived together",
+    body: "A veg kitchen, both sets of parents close, festivals that actually get celebrated, and children who know where they come from.",
+  },
+  {
+    title: "Respect, and room to grow",
+    body: "You'd never have to shrink anything about yourself to fit into my life. Whatever you're building gets the same room mine does.",
+  },
+  {
+    title: "A family, when we're both ready",
+    body: "I'd hope for children fairly soon after marriage — ideally within a year or so — but together, when it's right for both of us, never on a schedule I set alone.",
+  },
+  {
+    title: "Parenting and the house, shared",
+    body: "School runs, cooking, the boring admin of a household — split honestly, not listed on the fridge and then quietly left to you.",
+  },
+  {
+    title: "Both of our ambitions, backed",
+    body: "Your work, your studies, your business — I'd want to be the person who makes those easier, not the reason they got postponed.",
+  },
+];
+
+/* ---------------------------------------------------- who I hope to meet */
+
+export const MEET_LEAD = LOOKING_FOR_LEAD;
+
+export type Hope = { title: string; body: string };
+
+/**
+ * Written as hopes rather than requirements. Two of these are genuinely
+ * firm — the veg home and wanting children — and the honest list further
+ * down the page says so outright, so this section doesn't have to pretend
+ * to be a filter as well.
+ */
+export const MEET: Hope[] = [
+  {
+    title: "Gujarati, and glad about it",
+    body: "Someone who shares the culture and wants to keep it alive in our home rather than visit it twice a year.",
+  },
+  {
+    title: "Vegetarian",
+    body: "A veg home matters to me. If you're already vegetarian, that part of our life needs no negotiating at all.",
+  },
+  {
+    title: "Born or raised in the States",
+    body: "Less a rule about where you were born than about the life we'd recognise in each other — I grew up between two countries and it shapes how I see most things.",
+  },
+  {
+    title: "Family-oriented",
+    body: "Close to your parents, happy to be close to mine, and looking forward to a house with family moving through it.",
+  },
+  {
+    title: "Emotionally grown-up",
+    body: "Someone who says the hard thing kindly and on the day, rather than filing it away. I'd do the same for you.",
+  },
+  {
+    title: "Serious about marriage",
+    body: "Not looking to date indefinitely. Looking for the person, and willing to be honest early about whether this is it.",
+  },
+  {
+    title: "Wanting motherhood, for your own reasons",
+    body: "Not because it's expected of you, and not on my timeline — because it's something you want for yourself too.",
+  },
+];
+
+export const MEET_NOTE =
+  "None of that is a checklist I score people against. It's what I've learned I'm actually looking for, written down so you don't have to guess at it.";
+
+/* ---------------------------------------------------------------- biodata */
+
+export type BiodataRow = { label: string; value: string };
+
+/**
+ * The biodata, split in two deliberately.
+ *
+ * PUBLIC_BIODATA is everything safe to put on a page anyone could reach: the
+ * matching facts a family actually needs. PRIVATE_BIODATA holds what a
+ * stranger has no business with — the exact date and time of birth, his
+ * parents' full names, and his direct phone and personal email. Those render
+ * only on the invite-gated page (`/marriage/invite`), never here.
+ *
+ * `quickFacts()` above follows the same rule: it prints the birth month and
+ * year, not the day.
+ */
+export const PUBLIC_BIODATA: BiodataRow[] = [
+  { label: "Name", value: "Heran Patel" },
+  { label: "Born", value: "April 1996, in London, U.K." },
+  { label: "Height", value: "6 ft" },
+  { label: "Diet", value: "Pure vegetarian — no eggs" },
+  { label: "Based in", value: "Phoenix, Arizona" },
+  { label: "Community", value: "Gujarati · Patel · Charotar" },
+  { label: "Cho-gaam", value: "Nadiad and Karamsad, Gujarat" },
+  { label: "Citizenship", value: "British citizen, U.S. Green Card holder" },
+  {
+    label: "Education",
+    value: "B.S. Computer Science & Electrical Engineering, UC Irvine",
+  },
+  {
+    label: "Work",
+    value:
+      "Director of Product Engineering at a fintech firm; Founder & CEO of Rameelo; a real estate portfolio in Arizona",
+  },
+  { label: "Family", value: "Father, mother, and one younger brother" },
+];
+
+export const PRIVATE_BIODATA: BiodataRow[] = [
+  { label: "Full date of birth", value: "25 April 1996" },
+  { label: "Time of birth", value: `${BIRTH_TIME}, London, U.K.` },
+  { label: "Father", value: "Kamlesh Chimanbhai Patel — cho-gaam Nadiad, Gujarat" },
+  { label: "Mother", value: "Meena Shashikant Patel — cho-gaam Karamsad, Gujarat" },
+  { label: "Brother", value: "Arjun Patel — younger" },
+  { label: "Direct number", value: CONTACT.phone },
+  { label: "Personal email", value: CONTACT.email },
+];
+
+export const BIODATA_HEADING = "The biodata, in one table.";
+
+export const BIODATA_NOTE =
+  "Everything a family usually asks for, in one place — read it, forward it, print it.";
+
+/** Shown under the public table, where the withheld rows would otherwise be. */
+export const BIODATA_PRIVATE_NOTE =
+  "A few details aren't on a page anyone can open: my exact date and time of birth, my parents' full names, and my direct number and personal email. If you'd like the full version — for your parents, or for a jyotish — just ask and I'll send the private link.";
+
+export const BIODATA_REQUEST_CTA = "Request the detailed biodata";
+
+/* ------------------------------------------------ the invite-gated page */
+
+export const INVITE_HEADING = "The detailed biodata";
+
+export const INVITE_LEAD =
+  "Everything on the public profile, plus the details I keep off it. Please treat it the way you'd want yours treated.";
+
+export const INVITE_LOCKED_HEADING = "This one needs an invitation";
+
+export const INVITE_LOCKED_LINE =
+  "The detailed biodata is shared by private link rather than published. Text or email me and I'll send yours — it takes a minute.";
+
+export const INVITE_BACK = "Back to the profile";
+
+/* --------------------------------------------------- introduction video */
+
+/**
+ * The optional personal introduction.
+ *
+ * `src` is empty, so `IntroVideo` renders nothing at all — the brief asks for
+ * the component to stay disabled rather than show a placeholder video, and an
+ * empty `src` is how that is expressed. To turn it on: drop an MP4 in
+ * `public/video/`, a poster frame in `public/images/marriage/`, a WebVTT
+ * caption track beside the video, and fill in all four fields.
+ */
+export const INTRO_VIDEO: {
+  src: string;
+  poster: string;
+  posterAlt: string;
+  captions: string;
+  heading: string;
+  line: string;
+} = {
+  src: "",
+  poster: "",
+  posterAlt: "",
+  captions: "",
+  heading: "Hello, properly.",
+  line: "Reading about someone only gets you so far. Here's a minute of me talking, so you can hear how I actually sound.",
+};
+
+/* -------------------------------------------------------- connection CTA */
+
+export type ConnectIntent = {
+  id: string;
+  title: string;
+  line: string;
+  cta: string;
+  /** How the action opens: a text message, an email, or the slot picker. */
+  channel: "sms" | "email" | "slots";
+  /** Pre-filled message body, so she never faces an empty box. */
+  body?: string;
+  subject?: string;
+};
+
+export const CONNECT_INTENTS: ConnectIntent[] = [
+  {
+    id: "interest",
+    title: "Say you're interested",
+    line: "Two lines is plenty. I'd rather hear from you than wonder.",
+    cta: "Send a hello",
+    channel: "sms",
+    body: "Hi Heran — I came across your profile and I'd like to know more.",
+  },
+  {
+    id: "biodata",
+    title: "Ask for the detailed biodata",
+    line: "The full version, including the details kept off the public page.",
+    cta: "Request it",
+    channel: "email",
+    subject: "Detailed biodata request",
+    body: "Hi Heran — could you send me the detailed biodata?\n\nName:\nWhere I'm based:\nWho introduced us:\n",
+  },
+  {
+    id: "message",
+    title: "Write me a proper message",
+    line: "Whatever you'd actually want to say. Questions are very welcome.",
+    cta: "Write to me",
+    channel: "email",
+    subject: "Hello from —",
+  },
+  {
+    id: "call",
+    title: "Set up a first conversation",
+    line: "Thirty minutes on the phone. Pick a time that suits you, just below.",
+    cta: "Pick a time",
+    channel: "slots",
+  },
+];
+
+export const CONNECT_HEADING = "If any of that sounded like you.";
+
+export const CONNECT_LINE =
+  "There's no form to fill in and nothing to sign up for. Pick whichever of these feels easiest — and if none of them do, that's completely alright too.";
+
+export const CONNECT_VOLUNTARY =
+  "Entirely up to you, with no hard feelings either way. If you've read this far and it isn't a fit, I'm still glad you looked.";

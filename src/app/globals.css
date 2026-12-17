@@ -433,16 +433,32 @@
 
 @layer components {
   .mp {
+    /* Warm ivory and cream carry the page; champagne gold is the accent and
+       rose is now a quiet third, used for the two warmest sections rather
+       than for every label on the page.
+
+       Two golds, because one cannot do both jobs at AA. --mp-gold is a
+       decorative wash for rules, borders and dots; --mp-gold-ink is the
+       readable one, and is the only one allowed to carry text on a light
+       background (5.1:1 on the deepest of them, against the 4.5 AA needs).
+       The eyebrows used to be --mp-rose, which measured 3.5–4.0 and failed. */
+    --mp-ivory: #fdfbf8;
     --mp-cream: #fbf7f3;
     --mp-cream-2: #f4ebe4;
+    --mp-champagne: #faf3e9;
     --mp-blush: #f6e7e4;
     --mp-rose: #b4636c;
     --mp-rose-deep: #8d434d;
     --mp-gold: #ab8449;
+    --mp-gold-ink: #7d5c20;
+    --mp-gold-lit: #d9b57e;
     --mp-ink: #241b1e;
     --mp-ink-2: #574a4e;
-    --mp-ink-3: #8b7b80;
+    /* Was #8b7b80, which measured 3.3–3.8 on these backgrounds. Footnotes,
+       captions and labels all use this, so it has to clear AA for body text. */
+    --mp-ink-3: #6e6065;
     --mp-line: rgba(36, 27, 30, 0.14);
+    --mp-gold-line: rgba(171, 132, 73, 0.3);
 
     --mp-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
 
@@ -501,7 +517,7 @@
     font-size: 0.62rem;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: var(--mp-rose);
+    color: var(--mp-gold-ink);
   }
 
   .mp-section {
@@ -515,6 +531,19 @@
 
   .mp-section-cream {
     background: var(--mp-cream-2);
+  }
+
+  /* The champagne band: the warmest light section, used where the page is
+     making its case — what he values, and who he hopes to meet. */
+  .mp-section-gold {
+    background: linear-gradient(175deg, var(--mp-champagne), var(--mp-ivory));
+  }
+
+  /* Enough height that the invite page's short content still fills a phone
+     screen rather than leaving a band of background under it. */
+  .mp-section-tall {
+    min-height: 100svh;
+    padding-top: 5.5rem;
   }
 
   .mp-section-rose {
@@ -615,13 +644,40 @@
     color: #fdf8f4;
   }
 
-  .mp-hero-name {
-    margin-top: 0.6rem;
+  /* His name sits above the headline as a small caps line rather than as the
+     display element. The portrait already says who this is; the headline is
+     what the page is actually about, so it takes the h1 and the size. */
+  .mp-hero-kicker {
+    font-family: var(--font-plex-mono), monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--mp-gold-lit);
+  }
+
+  .mp-hero-headline {
+    margin-top: 1rem;
+    max-width: 16ch;
     font-family: var(--mp-serif);
     font-weight: 300;
-    font-size: clamp(3.6rem, 19vw, 8rem);
-    line-height: 0.88;
-    letter-spacing: -0.03em;
+    font-size: clamp(2.6rem, 11vw, 5.4rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .mp-hero-support {
+    margin-top: 1.4rem;
+    max-width: 46ch;
+    font-size: 1.02rem;
+    line-height: 1.65;
+    color: rgba(253, 248, 244, 0.88);
+  }
+
+  .mp-hero-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.9rem;
   }
 
   .mp-hero-rotator {
@@ -637,34 +693,6 @@
     flex-wrap: wrap;
     gap: 0.45rem;
     margin-top: 1.4rem;
-  }
-
-  .mp-hero-note {
-    margin-top: 1.4rem;
-    max-width: 34ch;
-    font-size: 0.92rem;
-    line-height: 1.6;
-    color: rgba(253, 248, 244, 0.72);
-  }
-
-  .mp-scrollcue {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-top: 2rem;
-    min-height: 44px;
-    font-family: var(--font-plex-mono), monospace;
-    font-size: 0.62rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: #fdf8f4;
-  }
-
-  .mp-scrollcue-line {
-    display: block;
-    width: 2.5rem;
-    height: 1px;
-    background: rgba(253, 248, 244, 0.5);
   }
 
   /* Decorative drifting petals over the hero. */
@@ -786,76 +814,96 @@
     color: var(--mp-rose-deep);
   }
 
-  /* ---------------------------------------------------------------- reel */
+  /* ------------------------------------------------------------- gallery */
 
-  .mp-reel {
+  .mp-gallery {
     margin-top: 0.5rem;
   }
 
-  .mp-reel-track {
+  /* The filter chips. Each is a radio in a radiogroup, so the 44px minimum
+     is a real target rather than a nicety. */
+  .mp-gallery-chips {
     display: flex;
-    gap: 0.9rem;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding: 0 1.25rem 0.5rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.6rem;
   }
 
-  .mp-reel-card {
-    flex: 0 0 auto;
-    width: min(78vw, 20rem);
-    scroll-snap-align: center;
+  .mp-chip {
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--mp-gold-line);
+    border-radius: 999px;
+    background: transparent;
+    font-size: 0.84rem;
+    color: var(--mp-ink-2);
+    transition:
+      background 0.25s ease,
+      border-color 0.25s ease,
+      color 0.25s ease;
   }
 
-  .mp-reel-frame {
+  /* One column on a phone, two on a tablet, three on a desktop — and the
+     landscape frames take two of them wherever there are two to take. */
+  .mp-gallery-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.1rem;
+  }
+
+  .mp-gallery-figure {
+    height: 100%;
+  }
+
+  .mp-gallery-cell {
     position: relative;
-    aspect-ratio: 4 / 5;
     overflow: hidden;
     border-radius: 18px;
     background: var(--mp-cream-2);
   }
 
-  .mp-reel-img {
+  .mp-gallery-img {
+    display: block;
     width: 100%;
     height: 100%;
+    aspect-ratio: 4 / 5;
     object-fit: cover;
   }
 
-  .mp-reel-tag {
+  /* The caption sits over the foot of the photograph, on a scrim deep
+     enough to carry text at AA against any frame underneath it. */
+  .mp-gallery-caption {
     position: absolute;
-    left: 0.75rem;
-    bottom: 0.75rem;
-    padding: 0.3rem 0.6rem;
-    border-radius: 999px;
-    background: rgba(29, 21, 24, 0.66);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    inset: auto 0 0 0;
+    padding: 2.5rem 1rem 1rem;
+    background: linear-gradient(
+      to top,
+      rgba(22, 15, 18, 0.88),
+      rgba(22, 15, 18, 0.55) 55%,
+      transparent
+    );
+    font-size: 0.86rem;
+    line-height: 1.5;
+    color: #fdf8f4;
+  }
+
+  .mp-gallery-tag {
+    display: block;
+    margin-bottom: 0.3rem;
     font-family: var(--font-plex-mono), monospace;
     font-size: 0.54rem;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: #fdf8f4;
+    color: var(--mp-gold-lit);
   }
 
-  .mp-reel-caption {
-    margin-top: 0.8rem;
-    font-size: 0.9rem;
-    line-height: 1.55;
-    color: var(--mp-ink-2);
-  }
-
-  .mp-reel-dots {
-    display: flex;
-    justify-content: center;
-    gap: 0.4rem;
+  .mp-gallery-count {
     margin-top: 1.1rem;
-  }
-
-  .mp-reel-dot {
-    width: 28px;
-    height: 44px;
-    position: relative;
+    font-family: var(--font-plex-mono), monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--mp-ink-3);
   }
 
   /* ----------------------------------------------------------- the work */
@@ -1488,6 +1536,256 @@
     display: inline-block;
     animation: mp-fade 0.6s ease-out both;
   }
+
+  /* ---------------------------------------------------------- my story */
+
+  /* A rail down the left with a chapter hanging off each dot. On a phone the
+     rail is the only thing holding seven paragraphs together, so it stays
+     visible at every width rather than collapsing into plain blocks. */
+  .mp-story {
+    position: relative;
+    margin-top: 2.5rem;
+    padding-left: 1.65rem;
+    border-left: 1px solid var(--mp-gold-line);
+  }
+
+  .mp-story-step {
+    position: relative;
+    padding-bottom: 2.25rem;
+  }
+
+  .mp-story-dot {
+    position: absolute;
+    left: -2.08rem;
+    top: 0.45rem;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    border: 1px solid var(--mp-gold);
+    background: var(--mp-cream);
+  }
+
+  .mp-story-marker {
+    font-family: var(--font-plex-mono), monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--mp-gold-ink);
+  }
+
+  .mp-story-title {
+    margin-top: 0.4rem;
+    font-family: var(--mp-serif);
+    font-size: 1.5rem;
+    line-height: 1.2;
+    color: var(--mp-ink);
+  }
+
+  .mp-story-body {
+    margin-top: 0.6rem;
+    font-size: 1rem;
+    line-height: 1.75;
+    color: var(--mp-ink-2);
+  }
+
+  /* ------------------------------------------------------------- values */
+
+  .mp-values {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .mp-value {
+    padding: 1.5rem 1.4rem;
+    border: 1px solid var(--mp-gold-line);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.55);
+  }
+
+  .mp-value-icon {
+    display: block;
+    width: 26px;
+    height: 26px;
+    color: var(--mp-gold-ink);
+  }
+
+  .mp-value-title {
+    margin-top: 0.9rem;
+    font-family: var(--mp-serif);
+    font-size: 1.3rem;
+    line-height: 1.25;
+    color: var(--mp-ink);
+  }
+
+  .mp-value-body {
+    margin-top: 0.5rem;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--mp-ink-2);
+  }
+
+  /* A second heading inside a section that already has one. */
+  .mp-head-mid {
+    margin-top: 3.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  /* ------------------------------------------------------------- future */
+
+  .mp-future,
+  .mp-hopes {
+    display: grid;
+    gap: 1.5rem 2.5rem;
+    margin-top: 2rem;
+  }
+
+  .mp-future-item,
+  .mp-hope {
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--mp-gold-line);
+  }
+
+  .mp-future-title,
+  .mp-hope-title {
+    font-family: var(--mp-serif);
+    font-size: 1.28rem;
+    line-height: 1.25;
+    color: var(--mp-ink);
+  }
+
+  .mp-future-body,
+  .mp-hope-body {
+    margin-top: 0.45rem;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--mp-ink-2);
+  }
+
+  /* ------------------------------------------------------------ biodata */
+
+  /* A definition list, laid out as a two-column table on anything wider
+     than a phone and as stacked pairs on one. */
+  .mp-biodata {
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--mp-line);
+  }
+
+  .mp-biodata-row {
+    display: grid;
+    gap: 0.2rem 1.5rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--mp-line);
+  }
+
+  .mp-biodata-label {
+    font-family: var(--font-plex-mono), monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--mp-gold-ink);
+  }
+
+  .mp-biodata-value {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--mp-ink);
+  }
+
+  /* The note that stands where the withheld rows would have been. */
+  .mp-private {
+    margin-top: 2.25rem;
+    padding: 1.6rem 1.4rem;
+    border: 1px solid var(--mp-gold-line);
+    border-radius: 18px;
+    background: var(--mp-champagne);
+  }
+
+  .mp-private-title {
+    font-family: var(--mp-serif);
+    font-size: 1.3rem;
+    color: var(--mp-ink);
+  }
+
+  .mp-private-line {
+    margin: 0.55rem 0 1.2rem;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--mp-ink-2);
+  }
+
+  .mp-private-heading {
+    margin-top: 2.75rem;
+  }
+
+  /* ------------------------------------------------------------ intents */
+
+  .mp-intents {
+    display: grid;
+    gap: 1rem;
+    margin: 1.75rem 0 2.5rem;
+  }
+
+  .mp-intent {
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem 1.4rem;
+    border: 1px solid var(--mp-gold-line);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.6);
+  }
+
+  .mp-intent-title {
+    font-family: var(--mp-serif);
+    font-size: 1.3rem;
+    line-height: 1.25;
+    color: var(--mp-ink);
+  }
+
+  .mp-intent-line {
+    margin-top: 0.45rem;
+    font-size: 0.94rem;
+    line-height: 1.65;
+    color: var(--mp-ink-2);
+  }
+
+  /* Pushed to the foot of the card so the four CTAs line up across a row
+     however uneven the copy above them is. */
+  .mp-intent-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 1.1rem;
+    min-height: 44px;
+    font-family: var(--font-plex-mono), monospace;
+    font-size: 0.64rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--mp-gold-ink);
+  }
+
+  .mp-cta-voluntary {
+    margin-top: 1.25rem;
+    font-size: 0.92rem;
+    line-height: 1.7;
+    color: var(--mp-ink-3);
+  }
+
+  /* -------------------------------------------------------------- video */
+
+  .mp-video {
+    margin-top: 2rem;
+    overflow: hidden;
+    border-radius: 18px;
+    background: #1d1518;
+  }
+
+  .mp-video-el {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
 }
 
 /* ============================================================================
@@ -1540,25 +1838,31 @@
   grid-column: 1 / -1;
 }
 
-/* ---- reel dots: a 44px tap target around a 7px dot ---- */
+/* ---- gallery ---- */
 
-.mp-reel-dot::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: rgba(36, 27, 30, 0.22);
-  transition: background-color 0.25s ease, width 0.25s ease;
+/* The chosen chip. Gold fill, ink text — the inverse of the resting state,
+   and the one place the decorative gold is allowed to be a background. */
+.mp-chip.is-on {
+  border-color: var(--mp-gold);
+  background: var(--mp-gold);
+  color: #fdf8f4;
 }
-.mp-reel-dot.is-active::after {
-  width: 20px;
-  background: var(--mp-rose);
-}
-.mp-reel-track::-webkit-scrollbar {
+
+/* A filtered-out cell is `hidden` in the markup, so it is already out of the
+   layout and out of the accessibility tree; this only keeps `display` from
+   fighting the grid's own `display: block` on list items. */
+.mp-gallery-cell.is-hidden {
   display: none;
+}
+
+/* Landscape frames earn a second column wherever the grid has two to give. */
+@media (min-width: 641px) {
+  .mp-gallery-cell.is-wide {
+    grid-column: span 2;
+  }
+  .mp-gallery-cell.is-wide .mp-gallery-img {
+    aspect-ratio: 16 / 10;
+  }
 }
 
 /* ---- calculator ---- */
@@ -1709,8 +2013,18 @@
 @media (hover: hover) {
   .mp-fact:hover,
   .mp-hobby:hover,
-  .mp-opt:hover {
-    border-color: var(--mp-rose);
+  .mp-opt:hover,
+  .mp-chip:hover,
+  .mp-value:hover,
+  .mp-intent:hover {
+    border-color: var(--mp-gold);
+  }
+  .mp-chip.is-on:hover {
+    background: var(--mp-rose-deep);
+    border-color: var(--mp-rose-deep);
+  }
+  .mp-intent-cta:hover {
+    color: var(--mp-rose-deep);
   }
   .mp-btn-solid:hover {
     background: var(--mp-rose);
@@ -1781,6 +2095,17 @@
   .mp-hobby-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .mp-gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mp-values,
+  .mp-future,
+  .mp-hopes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mp-intents {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .mp-letter,
   .mp-cta,
   .mp-family,
@@ -1803,10 +2128,6 @@
   }
   .mp-hero-body {
     padding: 5.5rem 2.5rem 4.5rem;
-  }
-  .mp-reel-track {
-    padding-left: 2.5rem;
-    padding-right: 2.5rem;
   }
   .mp-cred-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1835,6 +2156,18 @@
   .mp-promises {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 2rem 2.5rem;
+  }
+  .mp-gallery-grid,
+  .mp-values,
+  .mp-hopes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mp-biodata-row {
+    grid-template-columns: 12rem 1fr;
+    align-items: baseline;
+  }
+  .mp-story-step {
+    padding-left: 2.5rem;
   }
   .mp-calc-readout {
     top: 1.9rem;
@@ -2269,7 +2602,7 @@
 
   /* Photographs breathe a little as they pass. Scoped to the frame, which
      clips, so nothing shifts the layout around them. */
-  .mp-reel-img,
+  .mp-gallery-img,
   .mp-step-photo img,
   .mp-hero-img {
     animation: mp-photo-pass linear both;
@@ -2321,7 +2654,7 @@
 .js .reveal .mp-fact-grid > li,
 .js .reveal .mp-hobby-grid > li,
 .js .reveal .mp-family-list > li,
-.js .reveal .mp-reel-track > li,
+.js .reveal .mp-gallery-grid > li,
 .js .reveal .mp-cta-list > li,
 .js .reveal .mp-list > li {
   opacity: 0;
@@ -2334,7 +2667,7 @@
 .js .reveal.in .mp-fact-grid > li,
 .js .reveal.in .mp-hobby-grid > li,
 .js .reveal.in .mp-family-list > li,
-.js .reveal.in .mp-reel-track > li,
+.js .reveal.in .mp-gallery-grid > li,
 .js .reveal.in .mp-cta-list > li,
 .js .reveal.in .mp-list > li {
   opacity: 1;
@@ -2348,7 +2681,7 @@
 .js .reveal.in .mp-fact-grid > :nth-child(1),
 .js .reveal.in .mp-hobby-grid > :nth-child(1),
 .js .reveal.in .mp-family-list > :nth-child(1),
-.js .reveal.in .mp-reel-track > :nth-child(1),
+.js .reveal.in .mp-gallery-grid > :nth-child(1),
 .js .reveal.in .mp-cta-list > :nth-child(1),
 .js .reveal.in .mp-list > :nth-child(1) {
   transition-delay: 0.04s;
@@ -2356,7 +2689,7 @@
 .js .reveal.in .mp-fact-grid > :nth-child(2),
 .js .reveal.in .mp-hobby-grid > :nth-child(2),
 .js .reveal.in .mp-family-list > :nth-child(2),
-.js .reveal.in .mp-reel-track > :nth-child(2),
+.js .reveal.in .mp-gallery-grid > :nth-child(2),
 .js .reveal.in .mp-cta-list > :nth-child(2),
 .js .reveal.in .mp-list > :nth-child(2) {
   transition-delay: 0.10s;
@@ -2364,7 +2697,7 @@
 .js .reveal.in .mp-fact-grid > :nth-child(3),
 .js .reveal.in .mp-hobby-grid > :nth-child(3),
 .js .reveal.in .mp-family-list > :nth-child(3),
-.js .reveal.in .mp-reel-track > :nth-child(3),
+.js .reveal.in .mp-gallery-grid > :nth-child(3),
 .js .reveal.in .mp-cta-list > :nth-child(3),
 .js .reveal.in .mp-list > :nth-child(3) {
   transition-delay: 0.16s;
@@ -2372,7 +2705,7 @@
 .js .reveal.in .mp-fact-grid > :nth-child(4),
 .js .reveal.in .mp-hobby-grid > :nth-child(4),
 .js .reveal.in .mp-family-list > :nth-child(4),
-.js .reveal.in .mp-reel-track > :nth-child(4),
+.js .reveal.in .mp-gallery-grid > :nth-child(4),
 .js .reveal.in .mp-cta-list > :nth-child(4),
 .js .reveal.in .mp-list > :nth-child(4) {
   transition-delay: 0.22s;
@@ -2380,7 +2713,7 @@
 .js .reveal.in .mp-fact-grid > :nth-child(5),
 .js .reveal.in .mp-hobby-grid > :nth-child(5),
 .js .reveal.in .mp-family-list > :nth-child(5),
-.js .reveal.in .mp-reel-track > :nth-child(5),
+.js .reveal.in .mp-gallery-grid > :nth-child(5),
 .js .reveal.in .mp-cta-list > :nth-child(5),
 .js .reveal.in .mp-list > :nth-child(5) {
   transition-delay: 0.28s;
@@ -2388,7 +2721,7 @@
 .js .reveal.in .mp-fact-grid > :nth-child(6),
 .js .reveal.in .mp-hobby-grid > :nth-child(6),
 .js .reveal.in .mp-family-list > :nth-child(6),
-.js .reveal.in .mp-reel-track > :nth-child(6),
+.js .reveal.in .mp-gallery-grid > :nth-child(6),
 .js .reveal.in .mp-cta-list > :nth-child(6),
 .js .reveal.in .mp-list > :nth-child(6) {
   transition-delay: 0.34s;
@@ -2396,7 +2729,7 @@
 .js .reveal.in .mp-fact-grid > :nth-child(7),
 .js .reveal.in .mp-hobby-grid > :nth-child(7),
 .js .reveal.in .mp-family-list > :nth-child(7),
-.js .reveal.in .mp-reel-track > :nth-child(7),
+.js .reveal.in .mp-gallery-grid > :nth-child(7),
 .js .reveal.in .mp-cta-list > :nth-child(7),
 .js .reveal.in .mp-list > :nth-child(7) {
   transition-delay: 0.40s;
@@ -2404,7 +2737,7 @@
 .js .reveal.in .mp-fact-grid > :nth-child(8),
 .js .reveal.in .mp-hobby-grid > :nth-child(8),
 .js .reveal.in .mp-family-list > :nth-child(8),
-.js .reveal.in .mp-reel-track > :nth-child(8),
+.js .reveal.in .mp-gallery-grid > :nth-child(8),
 .js .reveal.in .mp-cta-list > :nth-child(8),
 .js .reveal.in .mp-list > :nth-child(8) {
   transition-delay: 0.46s;
@@ -2412,7 +2745,7 @@
 .js .reveal.in .mp-fact-grid > :nth-child(9),
 .js .reveal.in .mp-hobby-grid > :nth-child(9),
 .js .reveal.in .mp-family-list > :nth-child(9),
-.js .reveal.in .mp-reel-track > :nth-child(9),
+.js .reveal.in .mp-gallery-grid > :nth-child(9),
 .js .reveal.in .mp-cta-list > :nth-child(9),
 .js .reveal.in .mp-list > :nth-child(9) {
   transition-delay: 0.52s;
@@ -2491,7 +2824,7 @@
     display: none;
   }
   .mp-drift-shape,
-  .mp-reel-img,
+  .mp-gallery-img,
   .mp-step-photo img,
   .mp-hero-img,
   .mp-h2,
@@ -2501,7 +2834,7 @@
   .js .reveal .mp-fact-grid > li,
   .js .reveal .mp-hobby-grid > li,
   .js .reveal .mp-family-list > li,
-  .js .reveal .mp-reel-track > li,
+  .js .reveal .mp-gallery-grid > li,
   .js .reveal .mp-cta-list > li,
   .js .reveal .mp-list > li {
     opacity: 1;

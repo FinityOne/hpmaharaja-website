@@ -21,7 +21,7 @@ claiming a change works.
 - `src/app/*/page.tsx` — one directory per route. Routes: `/`, `/about`,
   `/achievements`, `/articles`, `/articles/[slug]`, `/community`, `/contact`,
   `/hiring`, `/media`, `/merch`, `/tour`, `/ventures`, `/ventures/[slug]`,
-  `/terms`, `/privacy`.
+  `/terms`, `/privacy`, `/marriage`, `/marriage/invite`.
 - `src/app/layout.tsx` — head metadata, nav, footer, sitewide JSON-LD.
 - `src/app/globals.css` — design tokens plus the ported component classes.
 - `src/components/` — `Navbar`, `PageHeader`, `PageNav`, `Figure`,
@@ -59,6 +59,18 @@ audience here.
 the AI crawler allowlist. Adding a route means adding it to `sitemap.ts` and the
 `llms*.txt` routes. JSON-LD asserting the Heran Patel / HP Maharaja identity is
 deliberate.
+
+**`/marriage` is the one route that stays out of all of that.** It is a
+personal introduction shared by link: `noindex, nofollow` in its own metadata,
+disallowed in `robots.ts`, and absent from `sitemap.ts` and both `llms*.txt`
+routes — do not "fix" any of those by adding it back. The sensitive half of
+the biodata (exact birth date and time, parents' full names, his direct number
+and personal inbox) lives in `PRIVATE_BIODATA` / `FAMILY` and renders only on
+`/marriage/invite?code=…`, gated on the `MARRIAGE_INVITE_CODE` environment
+variable — unset means locked for everyone. The public page uses
+`PUBLIC_BIODATA`, `PUBLIC_FAMILY` and `PUBLIC_CONTACT`; `tel:` and `sms:`
+hrefs are the one deliberate exception, since the number is already published
+on `/contact` and in the sitewide JSON-LD.
 
 **Dates are ISO strings compared as strings** (`src/lib/tour.ts`) to avoid
 timezone drift. `/`, `/tour` and `/achievements` set `revalidate = 86400`

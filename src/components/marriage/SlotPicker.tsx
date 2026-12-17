@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import {
-  CONTACT,
+  PUBLIC_CONTACT,
   HOST_TIME_ZONE,
   HOST_UTC_OFFSET_HOURS,
   SLOTS_EMPTY,
@@ -225,11 +225,11 @@ export default function SlotPicker() {
   }, [slot, zone, sameZone, name, city, intro, note]);
 
   const smsHref = message
-    ? `${CONTACT.smsHref}?&body=${encodeURIComponent(message)}`
+    ? `${PUBLIC_CONTACT.smsHref}?&body=${encodeURIComponent(message)}`
     : undefined;
 
   const mailHref = message
-    ? `mailto:${CONTACT.email}?subject=${encodeURIComponent(
+    ? `mailto:${PUBLIC_CONTACT.email}?subject=${encodeURIComponent(
         "A 30-minute call",
       )}&body=${encodeURIComponent(message)}`
     : undefined;
