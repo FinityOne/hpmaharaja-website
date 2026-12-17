@@ -20,7 +20,15 @@ export default function FooterGate({ children }: { children: React.ReactNode }) 
 
   /* Same for /receipts: an unlisted print tool, where a footer full of
      ventures and merch would also land on the printed sheet. */
-  if (pathname.startsWith("/marriage") || pathname.startsWith("/receipts")) return null;
+  /* And /admin, which is the private back office rather than a page of the
+     site — see the matching note in Navbar.tsx. */
+  if (
+    pathname.startsWith("/marriage") ||
+    pathname.startsWith("/receipts") ||
+    pathname.startsWith("/admin")
+  ) {
+    return null;
+  }
 
   return <>{children}</>;
 }

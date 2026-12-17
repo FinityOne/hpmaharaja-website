@@ -22,7 +22,13 @@ export default function Navbar() {
   /* /receipts is an unlisted utility — no nav, no sitemap, no index. The
      chrome would only get in the way of a two-pane tool, and printing it is
      the whole point. */
-  const hidden = pathname.startsWith("/marriage") || pathname.startsWith("/receipts");
+  /* /admin is the private back office. Public site chrome there would offer
+     twenty ways out of a tool with one job, and the sign-out button lives in
+     the admin header instead. */
+  const hidden =
+    pathname.startsWith("/marriage") ||
+    pathname.startsWith("/receipts") ||
+    pathname.startsWith("/admin");
 
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);

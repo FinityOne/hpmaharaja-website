@@ -15,3 +15,7 @@ next-env.d.ts
 # OS / editor
 .DS_Store
 .claude/
+
+# Local invitation store (development only — see src/lib/invitations/store-file.ts).
+# Contains real names and contact details; never commit it.
+.data/

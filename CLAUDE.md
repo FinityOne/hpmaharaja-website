@@ -11,10 +11,13 @@ npm install
 npm run dev            # http://localhost:3000
 npm run build          # production build; this is the type-check + lint gate
 npm start
+npm run admin:password # prints ADMIN_PASSWORD_HASH + ADMIN_SESSION_SECRET
 ```
 
 There are no tests. `npm run build` is the only verification — run it before
-claiming a change works.
+claiming a change works. For anything touching the invitation system, build is
+not enough: the token, session and authorization paths only behave correctly
+against a real server, so run `npm start` and exercise them.
 
 ## Where things live
 
@@ -30,6 +33,8 @@ claiming a change works.
 - `src/lib/` — **all content lives here, not in the pages**: `ventures.ts`,
   `tour.ts`, `achievements.ts`, `hero.ts`, `artwork.ts`, `articles.ts`
   (markdown pipeline), `seo.ts`, `site.ts`.
+- `src/middleware.ts` — the `/admin` gate, plus the `noindex` / `no-store`
+  headers on every private route. See the invitation system below.
 - `content/articles/*.md` — markdown + YAML frontmatter; `src/lib/articles.ts`
   documents the frontmatter keys.
 - `src/app/robots.ts`, `sitemap.ts`, `llms.txt/`, `llms-full.txt/`, `ai.txt/` —
@@ -60,6 +65,46 @@ the AI crawler allowlist. Adding a route means adding it to `sitemap.ts` and the
 `llms*.txt` routes. JSON-LD asserting the Heran Patel / HP Maharaja identity is
 deliberate.
 
+**…except the private routes, which must stay out of all of that.**
+`/marriage/invite/*`, `/marriage/connect*` and `/admin/*` are deliberately absent
+from `sitemap.ts` and the `llms*.txt` routes, disallowed in `robots.ts`, and
+served `noindex` + `no-store` by `src/middleware.ts`. The invitation pages also
+publish no Open Graph or Twitter card on purpose, so a private link pasted into
+a group chat unfurls as a bare URL rather than as a card with his portrait. Do
+not "fix" any of this by adding them to the discoverability surfaces.
+
+## The marriage invitation system
+
+Per-person introduction links alongside the public `/marriage` biodata. Full
+write-up — schema, routes, environment variables, security and privacy
+reasoning, limitations — is in **`docs/marriage-invitations.md`**. Read it before
+changing anything under `src/lib/invitations/`.
+
+The load-bearing rules:
+
+- **Tokens are stored only as `sha256(token)`.** A link cannot be recovered, only
+  reissued. The URL carries the token and nothing else — no name, no handle, no
+  source. `src/lib/invitations/links.ts` is the only place that builds one.
+- **Authorization is centralised** in `src/lib/invitations/access.ts`. Pages never
+  read the store or compare dates themselves.
+- **Expired, revoked and never-existed render identically and answer 200.**
+  Different wording or status codes per case would be an enumeration oracle.
+- **Every `"use server"` export in `/admin` calls `assertAdmin()` first.** A
+  server action is a public endpoint whose id ships in the client bundle;
+  middleware guards navigation, not that. Both layers are deliberate.
+- **Persistence goes through the `InvitationStore` interface.** The file store is
+  development only and does not persist on Vercel; production needs
+  `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` and the migration applied.
+- **Both tables have RLS on with no policies.** Only the service-role key gets in.
+  Do not add a policy "so the client can read it".
+- **No tracking, ever.** No open tracking, pixels, fingerprinting, view counts or
+  location data. "Sent" is a manual tick by Heran. If a feature request needs to
+  know whether she opened the link, the answer is no.
+- **Nothing sends messages.** The composer copies text to the clipboard; Heran
+  sends every introduction himself. No social APIs, no scheduling.
+- **Invitation copy is data too** — `content.ts` for the pages, `messages.ts` for
+  the drafts, `types.ts` for the types and tones.
+
 **Dates are ISO strings compared as strings** (`src/lib/tour.ts`) to avoid
 timezone drift. `/`, `/tour` and `/achievements` set `revalidate = 86400`
 because they label events played/upcoming against the current date.
@@ -75,3 +120,8 @@ because they label events played/upcoming against the current date.
 - `public/images/articles/hp-hustle-article-1.JPG` (7.6MB) and
   `public/images/base/header-bg.jpg` (4.7MB) are unoptimized and want
   compressing; see the note in `src/lib/artwork.ts`.
+- **The invitation system has no database yet.** The migration is written and
+  the code is ready, but `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` are unset,
+  so it falls back to a local file store that does not persist on Vercel.
+  Choosing where those rows live is Heran's call. Until then `/admin/marriage/
+  invitations` shows a banner saying so. See `docs/marriage-invitations.md`.
