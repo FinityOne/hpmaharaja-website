@@ -272,6 +272,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <Link className="label hover:text-ink transition" href="/privacy">
                   Privacy
                 </Link>
+                {/* The receipt builder, kept down here with the utility links
+                    rather than in the page lists above. It stays `noindex`,
+                    out of the sitemap and out of the llms*.txt maps — this is
+                    a way in for whoever is looking for it, not an invitation
+                    to crawl it, hence `nofollow`. Saved receipts live in the
+                    browser on that same page, so one link reaches both. */}
+                <Link
+                  className="label hover:text-ink transition"
+                  href="/receipts"
+                  rel="nofollow"
+                >
+                  Receipts
+                </Link>
                 <span className="label hidden md:inline">
                   Built with hustle, faith &amp; late-night sessions
                 </span>

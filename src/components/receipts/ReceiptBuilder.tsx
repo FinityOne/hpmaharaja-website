@@ -83,6 +83,10 @@ export default function ReceiptBuilder() {
   const clearTimer = useRef<number | null>(null);
   const noteTimer = useRef<number | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
+  const form = useRef<HTMLElement | null>(null);
+  /* Set when Enter at the end of the charges adds a line, so the new row can
+     be focused once React has rendered it. */
+  const focusNewItem = useRef(false);
 
   useEffect(() => {
     const workspace = loadWorkspace();
@@ -333,6 +337,74 @@ export default function ReceiptBuilder() {
     setOpenId(null);
   };
 
+  /* ------------------------------------------------------------- keyboard */
+
+  /**
+   * Tab goes to the next field, and Enter does too.
+   *
+   * Filling this form is a typing job, and the form's own buttons were in the
+   * way of it: tabbing out of a charge's amount landed on that row's × before
+   * the next charge, and again on the arrows between every attachment
+   * caption. Those buttons are marked `data-tab-skip` and skipped on the way
+   * forward — but only forward, so Shift+Tab still reaches every one of them
+   * and nothing becomes keyboard-unreachable.
+   *
+   * Enter moves to the next field outright, skipping buttons altogether,
+   * which is how every other ledger-shaped form behaves. In a textarea it
+   * still makes a new line, and on a button it still presses the button.
+   */
+  const onKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    const root = form.current;
+    const active = document.activeElement as HTMLElement | null;
+    if (!root || !active || !root.contains(active)) return;
+
+    if (event.key === "Tab" && !event.shiftKey) {
+      const order = focusables(root);
+      const here = order.indexOf(active);
+      if (here < 0) return;
+      let next = here + 1;
+      while (next < order.length && skippable(order[next])) next += 1;
+      /* Only intervene if something was actually skipped; otherwise let the
+         browser do what it was going to do anyway. */
+      if (next !== here + 1 && next < order.length) {
+        event.preventDefault();
+        order[next].focus();
+      }
+      return;
+    }
+
+    if (event.key !== "Enter" || active.tagName !== "INPUT") return;
+
+    /* Enter on the last charge adds the next one, which is the whole point of
+       a line-item table — but only once there is something on the line to
+       follow, so a stray Enter doesn't litter the form with blank rows. */
+    if (active.dataset.lastItem !== undefined) {
+      const last = draft.items[draft.items.length - 1];
+      if (last && (last.service.trim() || last.amount.trim() || last.date.trim())) {
+        event.preventDefault();
+        focusNewItem.current = true;
+        addItem();
+        return;
+      }
+    }
+
+    const fields = focusables(root).filter(
+      (el) => (el.tagName === "TEXTAREA" || el.tagName === "INPUT") && !skippable(el),
+    );
+    const here = fields.indexOf(active);
+    if (here < 0 || here === fields.length - 1) return;
+    event.preventDefault();
+    fields[here + 1].focus();
+  };
+
+  /* The row Enter just created does not exist until React has rendered it. */
+  useEffect(() => {
+    if (!focusNewItem.current) return;
+    focusNewItem.current = false;
+    const rows = form.current?.querySelectorAll<HTMLInputElement>("[data-item-service]");
+    rows?.[rows.length - 1]?.focus();
+  }, [draft.items.length]);
+
   /* ---------------------------------------------------------------- print */
 
   /**
@@ -359,7 +431,12 @@ export default function ReceiptBuilder() {
 
   return (
     <div className="rc-layout">
-      <section className="rc-form" aria-label="Receipt details">
+      <section
+        className="rc-form"
+        aria-label="Receipt details"
+        ref={form}
+        onKeyDown={onKeyDown}
+      >
         <div className="rc-toolbar">
           <button type="button" className="rc-solid" onClick={() => saveCurrent()}>
             {openEntry ? "Update saved receipt" : "Save to this browser"}
@@ -454,13 +531,18 @@ export default function ReceiptBuilder() {
           </Fieldset>
         ) : null}
 
-        {PARTY_FIELDS.map((group) => (
-          <Fieldset key={group.title} title={group.title}>
-            {group.fields.map((field) => (
-              <Field key={field.key} def={field} draft={draft} set={set} />
-            ))}
-          </Fieldset>
-        ))}
+        {/* Provider and patient are the same shape — a name and a block of
+            detail — so they sit beside each other wherever the column is wide
+            enough, instead of pushing the charges below the fold. */}
+        <div className="rc-parties">
+          {PARTY_FIELDS.map((group) => (
+            <Fieldset key={group.title} title={group.title}>
+              {group.fields.map((field) => (
+                <Field key={field.key} def={field} draft={draft} set={set} />
+              ))}
+            </Fieldset>
+          ))}
+        </div>
 
         <Fieldset title="Reference">
           {META_FIELDS.map((field) => (
@@ -496,6 +578,7 @@ export default function ReceiptBuilder() {
                   onChange={(e) => setItem(item.id, "service", e.target.value)}
                   placeholder={index === 0 ? "Comprehensive eye exam" : "Add another charge"}
                   aria-label={`Line item ${index + 1} description`}
+                  data-item-service=""
                 />
                 <input
                   className="rc-input"
@@ -511,12 +594,14 @@ export default function ReceiptBuilder() {
                   placeholder="0.00"
                   inputMode="decimal"
                   aria-label={`Line item ${index + 1} amount`}
+                  {...(index === draft.items.length - 1 ? { "data-last-item": "" } : {})}
                 />
                 <button
                   type="button"
                   className="rc-item-drop"
                   onClick={() => removeItem(item.id)}
                   aria-label={`Remove line item ${index + 1}`}
+                  data-tab-skip=""
                 >
                   &times;
                 </button>
@@ -631,7 +716,10 @@ export default function ReceiptBuilder() {
                         placeholder={image.name}
                         aria-label={`Caption for ${image.name}`}
                       />
-                      <div className="rc-shot-buttons">
+                      {/* Reorder and remove sit between one caption and the
+                          next, so they are skipped going forward and reached
+                          with Shift+Tab. */}
+                      <div className="rc-shot-buttons" data-tab-skip-group="">
                         <button
                           type="button"
                           className="rc-mini"
@@ -693,6 +781,36 @@ export default function ReceiptBuilder() {
 }
 
 /* ----------------------------------------------------------------- form bits */
+
+const FOCUSABLE =
+  'input:not([type="hidden"]):not(:disabled), textarea:not(:disabled), select:not(:disabled), button:not(:disabled), a[href]';
+
+/**
+ * Everything inside `root` that Tab would stop on, in the order it stops.
+ *
+ * Read fresh on every keystroke rather than cached: rows and attachments come
+ * and go, and a stale list would send focus to an element that is no longer
+ * on the page. The file input is deliberately kept — it is invisible, but
+ * focusing it is how the picker is opened without a mouse.
+ */
+/**
+ * Whether Tab should pass over this control on the way forward.
+ *
+ * Either marked itself, or inside a group of such controls — the reorder and
+ * remove buttons under an attachment's caption are three in a row, and one
+ * attribute on their row says so once.
+ */
+function skippable(el: HTMLElement): boolean {
+  return (
+    el.hasAttribute("data-tab-skip") || el.closest("[data-tab-skip-group]") !== null
+  );
+}
+
+function focusables(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (el) => el.tabIndex >= 0 && (el.offsetParent !== null || el.classList.contains("rc-file")),
+  );
+}
 
 /**
  * "saved 14:20" for today, "saved 3 Dec" before that.

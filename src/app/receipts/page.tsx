@@ -5,12 +5,12 @@ import ReceiptBuilder from "@/components/receipts/ReceiptBuilder";
 /**
  * /receipts — a private utility, not part of the site.
  *
- * "Hidden" here means four separate things, all of which have to stay true:
- * it is absent from the navbar, absent from `sitemap.ts`, absent from the
- * `llms*.txt` content maps, and marked `noindex, nofollow` below. Only the
- * last one is a request to crawlers; the first three are what keeps the page
- * from being advertised in the first place. The URL itself is not a secret —
- * anyone who has it can open the tool — but nothing on the site points at it.
+ * "Unlisted" here means three things, all of which have to stay true: it is
+ * absent from the navbar, absent from `sitemap.ts`, and absent from the
+ * `llms*.txt` content maps, on top of the `noindex, nofollow` below. The one
+ * place that points at it is the utility row at the foot of the sitewide
+ * footer, added on purpose so the tool can be reached without typing the URL;
+ * that link carries `rel="nofollow"` and the page itself is still `noindex`.
  *
  * Do not add this route to the sitemap or the nav when adding future routes
  * there; the usual "a new route goes in both" rule does not apply to it.
