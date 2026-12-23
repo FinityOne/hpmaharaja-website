@@ -12,6 +12,7 @@ import {
   MAX_IMAGES,
   META_FIELDS,
   PARTY_FIELDS,
+  receiptFileName,
   receiptTitle,
   SAMPLE_DRAFT,
   SUMMARY_FIELDS,
@@ -330,6 +331,30 @@ export default function ReceiptBuilder() {
        detached instead, so the next save creates a new entry rather than
        overwriting a real receipt with a blank one. */
     setOpenId(null);
+  };
+
+  /* ---------------------------------------------------------------- print */
+
+  /**
+   * Names the file, then opens the print dialog.
+   *
+   * "Save as PDF" takes its suggested file name from `document.title`, which
+   * is otherwise the page title for every receipt alike. Swapping the title
+   * for `receiptFileName(draft)` is the only hook a browser gives for this —
+   * there is no API for naming the output — so the real title is put back as
+   * soon as the dialog closes. `afterprint` does not fire everywhere, hence
+   * the timeout as a backstop; restoring twice is harmless.
+   */
+  const printReceipt = () => {
+    const original = document.title;
+    const restore = () => {
+      document.title = original;
+      window.removeEventListener("afterprint", restore);
+    };
+    document.title = receiptFileName(draft);
+    window.addEventListener("afterprint", restore);
+    window.setTimeout(restore, 1000);
+    window.print();
   };
 
   return (
@@ -653,7 +678,10 @@ export default function ReceiptBuilder() {
         <div className="rc-preview-inner">
           <div className="rc-preview-bar">
             <span className="label">Preview</span>
-            <button type="button" className="rc-print" onClick={() => window.print()}>
+            <span className="rc-filename" title="Suggested file name for the PDF">
+              {receiptFileName(draft)}.pdf
+            </span>
+            <button type="button" className="rc-print" onClick={printReceipt}>
               Print / Save PDF
             </button>
           </div>
@@ -749,6 +777,16 @@ function Receipt({ draft }: { draft: ReceiptDraft }) {
 
   const responsibleText = displayAmount(draft.responsible, currency);
   const paidText = displayAmount(draft.paid, currency);
+
+  /* Identifies the attachment pages without repeating the whole header. */
+  const subhead = [
+    draft.patientName.trim(),
+    draft.providerName.trim(),
+    formatDate(draft.serviceDate),
+    draft.receiptNo.trim() ? `No. ${draft.receiptNo.trim()}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const providerLines = lines(draft.providerDetail);
   const patientLines = lines(draft.patientDetail);
@@ -896,15 +934,25 @@ function Receipt({ draft }: { draft: ReceiptDraft }) {
       {draft.images.length ? (
         <section className="rc-shots">
           <p className="rc-kicker">Attachments</p>
+          {/* The attachments start their own page on paper, so the sheet
+              repeats who and when — the two things someone sorting a stack of
+              scans needs, and both already on the receipt. */}
+          {subhead ? <p className="rc-shots-sub">{subhead}</p> : null}
           <div className="rc-shot-grid">
-            {draft.images.map((image) => (
+            {draft.images.map((image, index) => (
               <figure key={image.id} className="rc-shot">
                 {/* eslint-disable-next-line @next/next/no-img-element --
                     see the note on the editor thumbnails above. */}
                 <img src={image.src} alt={image.caption.trim() || image.name} />
-                {image.caption.trim() ? (
-                  <figcaption>{image.caption.trim()}</figcaption>
-                ) : null}
+                {/* Numbered whether or not a caption was typed: a page that
+                    gets separated from the receipt can still be put back in
+                    order. */}
+                <figcaption>
+                  <span className="rc-shot-index">
+                    Attachment {index + 1} of {draft.images.length}
+                  </span>
+                  {image.caption.trim() ? ` · ${image.caption.trim()}` : ""}
+                </figcaption>
               </figure>
             ))}
           </div>

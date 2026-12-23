@@ -3406,6 +3406,20 @@
     margin-bottom: 0.9rem;
   }
 
+  /* The name the PDF will be saved under, shown before the dialog opens so a
+     wrong-looking file name can be fixed by filling the field it came from. */
+  .rc-filename {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--font-plex-mono), "IBM Plex Mono", monospace;
+    font-size: 0.66rem;
+    color: #6e6e73;
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   /* --------------------------------------------------------- the receipt */
 
   .rc-paper {
@@ -3671,37 +3685,88 @@
 }
 
 /* ---------------------------------------------------------------- printing
-   Only the receipt reaches the paper. `visibility` rather than `display` is
-   what makes that one rule enough: the sheet keeps its place in the layout
-   while every ancestor's chrome — the form, the toolbar, the page heading —
-   simply stops being painted. */
+   Only the receipt reaches the paper, and it is the only thing that occupies
+   any of it.
+
+   This used to be done with `visibility: hidden`, which paints nothing but
+   keeps every box in the layout: the form column, the navbar and the page
+   heading still reserved their full height, so the sheet printed on page one
+   and the invisible chrome spilled onto two more blank pages behind it. The
+   fix is `display: none`, which takes those boxes out of the flow entirely.
+
+   Rather than naming every element to hide, the two rules below hide, at each
+   level of the tree, whatever is not the sheet and does not contain it — so a
+   new section added to the page needs no matching print rule. `.rc-paper`
+   then prints as an ordinary block in normal flow, which is what lets a long
+   receipt break across sheets instead of being clipped by an absolutely
+   positioned box. */
 @media print {
-  body:has(.rc-page) * {
-    visibility: hidden;
+  body:has(.rc-page) > *:not(:has(.rc-paper)),
+  body:has(.rc-page) *:has(.rc-paper) > *:not(.rc-paper):not(:has(.rc-paper)) {
+    display: none;
   }
-  body:has(.rc-page) .rc-paper,
-  body:has(.rc-page) .rc-paper * {
-    visibility: visible;
-  }
-  body:has(.rc-page) .rc-paper {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    border: 0;
-    box-shadow: none;
-    padding: 0;
-  }
-  body:has(.rc-page) .rc-preview-inner {
+
+  /* Every box between <body> and the sheet: stripped back to a plain block so
+     the preview pane's grid, scroll cap and padding don't follow it onto the
+     page. */
+  body:has(.rc-page) *:has(.rc-paper) {
+    display: block;
     position: static;
+    width: auto;
+    max-width: none;
+    min-height: 0;
     max-height: none;
     overflow: visible;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
   }
+
+  body:has(.rc-page) .rc-paper {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: #ffffff;
+    font-size: 10.5pt;
+  }
+
   .rc-empty {
     display: none;
   }
+
+  /* A table that breaks mid-row, or a heading left alone at the foot of a
+     sheet, is the other half of "laid out cleanly to read". */
+  .rc-paper-head,
+  .rc-meta,
+  .rc-totals,
+  .rc-foot {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .rc-table tr,
+  .rc-totals > div {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .rc-table thead {
+    display: table-header-group;
+  }
+  .rc-kicker {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .rc-notes p {
+    orphans: 2;
+    widows: 2;
+  }
+
   @page {
-    margin: 18mm;
+    margin: 16mm;
   }
 }
 
@@ -3767,10 +3832,13 @@
     padding-bottom: 0;
   }
 
+  /* `contain`, not `cover`: a cropped square out of the middle of a scanned
+     bill is unidentifiable, and the only job of this thumbnail is to say
+     which upload the caption and the arrows belong to. */
   .rc-shot-thumb {
     width: 4.5rem;
     height: 4.5rem;
-    object-fit: cover;
+    object-fit: contain;
     border: 1px solid rgba(11, 11, 12, 0.14);
     background: #ffffff;
   }
@@ -3843,6 +3911,22 @@
     line-height: 1.5;
     color: #3a3a3c;
   }
+
+  /* "Attachment 2 of 3" — printed whether or not a caption was typed, so a
+     sheet that gets separated from the receipt can still be put back in
+     order. */
+  .rc-shot-index {
+    color: #0b0b0c;
+  }
+
+  /* Repeats who and when under the Attachments heading, because that heading
+     starts its own page on paper. */
+  .rc-shots-sub {
+    margin-top: 0.3rem;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: #3a3a3c;
+  }
 }
 
 .rc-file:focus-visible + .rc-file-label {
@@ -3861,20 +3945,56 @@
 }
 
 @media print {
-  /* Keep a figure and its caption on one sheet, and stop a tall scan from
-     filling a page on its own — the receipt is the document, the attachment
-     is evidence beside it. */
+  /* On paper the attachments are not a grid. A scan of an itemised bill set
+     two-up is about 80mm wide, which is too small to read the line that the
+     claim turns on — and reading them is the entire reason they are attached.
+     So: one per row, the full width of the sheet, and the section starts on a
+     fresh page so the receipt itself is never split by a photograph. */
+  .rc-shots {
+    break-before: page;
+    page-break-before: always;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .rc-shot-grid {
+    display: block;
+    margin-top: 0.6rem;
+  }
+
   .rc-shot {
     break-inside: avoid;
     page-break-inside: avoid;
+    margin-top: 0.8rem;
   }
+
+  .rc-shot:first-child {
+    margin-top: 0;
+  }
+
+  /* Tall enough that a portrait scan is legible, short enough that its
+     caption still lands on the same sheet.
+
+     `width: auto` with both maxima, rather than `width: 100%` and
+     `object-fit`, so the frame hugs the scan: a portrait page letterboxed
+     inside a full-width box draws its border around several centimetres of
+     nothing, which reads as part of the document. */
   .rc-shot img {
-    max-height: 11cm;
-    object-fit: contain;
-    object-position: left top;
+    width: auto;
+    max-width: 100%;
+    max-height: 19cm;
   }
-  .rc-shot-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  .rc-shot figcaption {
+    break-before: avoid;
+    page-break-before: avoid;
+    font-size: 9pt;
+  }
+
+  .rc-shot-index {
+    font-weight: 500;
+    color: #0b0b0c;
   }
 }
 

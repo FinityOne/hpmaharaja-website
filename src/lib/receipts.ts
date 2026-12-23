@@ -122,6 +122,64 @@ export function receiptTitle(draft: ReceiptDraft): string {
   return "Untitled receipt";
 }
 
+/**
+ * What the saved PDF is called.
+ *
+ * The browser's print dialog seeds the "Save as PDF" file name from
+ * `document.title`, so this string is swapped in just before `window.print()`
+ * and swapped back afterwards. Without it every receipt saves as "Receipts"
+ * and a folder of claims is a folder of `Receipts (3).pdf`.
+ *
+ * The convention is `date-provider-first-charge`: the charge date first, so a
+ * directory sorts chronologically, then the two things that tell two visits on
+ * the same day apart. A blank part is dropped rather than padded with a
+ * placeholder, and nothing here is invented — a receipt with nothing filled in
+ * is called `receipt`.
+ */
+export function receiptFileName(draft: ReceiptDraft): string {
+  const firstItem = draft.items.find((item) => item.service.trim())?.service ?? "";
+  const charge =
+    draft.serviceDate.trim() ||
+    draft.items.find((item) => item.date.trim())?.date.trim() ||
+    draft.issueDate.trim();
+  const headline = firstItem || draft.serviceType;
+
+  const parts = [charge, draft.providerName, headline];
+
+  /* Only as a last resort: with no date, no provider and no charge, the
+     patient and the receipt number are all there is to tell two files
+     apart. */
+  if (!charge && !draft.providerName.trim() && !headline.trim()) {
+    parts.push(draft.patientName);
+    if (draft.receiptNo.trim()) parts.push(`no-${draft.receiptNo.trim()}`);
+  }
+
+  const full = parts
+    .map((part) => slug(part))
+    .filter(Boolean)
+    .join("-");
+
+  /* A very long name gets truncated by the OS in ways that can collide; 90
+     characters is well inside every limit and still readable. Cut back to a
+     word boundary rather than leaving a severed syllable on the end. */
+  const name =
+    full.length > 90
+      ? full.slice(0, 90).replace(/-[^-]*$/, "")
+      : full.replace(/-+$/, "");
+
+  return name || "receipt";
+}
+
+/** Lowercase, ASCII-ish, hyphen-separated — safe as a file name anywhere. */
+function slug(raw: string): string {
+  return raw
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 export type FieldDef = {
   key: Exclude<keyof ReceiptDraft, "items" | "images">;
   label: string;
